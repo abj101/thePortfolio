@@ -1,11 +1,13 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import { ExperienceCanvas } from "../canvas/ExperienceCanvas";
+import { PLAYFIELD_CHROME_ID } from "../canvas/playfieldChrome";
 import { usePrefersReducedMotion } from "./hooks/usePrefersReducedMotion";
 import { TEXT_FADE_MS } from "./TextMoment";
 import { useStackStore } from "./store";
@@ -36,29 +38,22 @@ export function StackCanvas({ children }: StackCanvasProps) {
     setPhase("TRANSITIONING");
   }, [setPhase]);
 
+  const shouldHideCanvas = !memoryVisible && phase !== "COMPLETING";
+
+  useLayoutEffect(() => {
+    if (!shouldHideCanvas) return;
+    setAnim("hidden");
+  }, [shouldHideCanvas]);
+
   useEffect(() => {
     if (!memoryVisible) {
       if (phase !== "COMPLETING") {
-        setAnim("hidden");
+        return;
       }
       return;
     }
 
-    if (reducedMotion) {
-      setAnim("visible");
-      return;
-    }
-
-    setAnim("arming");
-    let innerRaf = 0;
-    const outerRaf = requestAnimationFrame(() => {
-      innerRaf = requestAnimationFrame(() => setAnim("visible"));
-    });
-
-    return () => {
-      cancelAnimationFrame(outerRaf);
-      if (innerRaf) cancelAnimationFrame(innerRaf);
-    };
+    setAnim("visible");
   }, [memoryVisible, phase, reducedMotion]);
 
   useEffect(() => {
@@ -104,6 +99,7 @@ export function StackCanvas({ children }: StackCanvasProps) {
 
   return (
     <div className={wrapClass} onTransitionEnd={handleTransitionEnd}>
+      <div id={PLAYFIELD_CHROME_ID} className="playfield-chrome" aria-hidden />
       <ExperienceCanvas>{children}</ExperienceCanvas>
     </div>
   );

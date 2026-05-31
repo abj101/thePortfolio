@@ -3,7 +3,7 @@ import { StackCanvas } from "./StackCanvas";
 import { EscapeHatch } from "./EscapeHatch";
 import { MEMORY_CONFIGS } from "./MEMORY_CONFIGS";
 import { PhaseVeil } from "./PhaseVeil";
-import { NextControl } from "./NextControl";
+import { SceneJumpNav } from "./SceneJumpNav";
 import { SceneChrome } from "./SceneChrome";
 import { SoundToggle } from "./SoundToggle";
 import { TextMoment } from "./TextMoment";
@@ -33,6 +33,7 @@ function ActiveScene() {
         onToggleSound={toggleSound}
         paused={!memoryVisible}
         displayed={memoryVisible || phase === "COMPLETING"}
+        completing={phase === "COMPLETING"}
         onReady={signalSceneReady}
       />
     </Suspense>
@@ -46,6 +47,7 @@ type SceneMountProps = {
   onToggleSound: MemorySceneProps["onToggleSound"];
   paused: boolean;
   displayed: boolean;
+  completing: boolean;
   onReady: () => void;
 };
 
@@ -56,6 +58,7 @@ function SceneMount({
   onToggleSound,
   paused,
   displayed,
+  completing,
   onReady,
 }: SceneMountProps) {
   useEffect(() => {
@@ -69,15 +72,18 @@ function SceneMount({
       onToggleSound={onToggleSound}
       paused={paused}
       displayed={displayed}
+      completing={completing}
     />
   );
 }
 
 export function StackProvider() {
   const currentIndex = useStackStore((s) => s.currentIndex);
+  const sceneJumpKey = useStackStore((s) => s.sceneJumpKey);
   const advance = useStackStore((s) => s.advance);
   const soundEnabled = useStackStore((s) => s.soundEnabled);
   const toggleSound = useStackStore((s) => s.toggleSound);
+  const sceneKey = `${currentIndex}-${sceneJumpKey}`;
   const config =
     currentIndex >= 0 && currentIndex < MEMORY_CONFIGS.length
       ? MEMORY_CONFIGS[currentIndex]
@@ -86,13 +92,13 @@ export function StackProvider() {
   return (
     <div className="stack-root">
       <StackCanvas>
-        {config ? <ActiveScene key={currentIndex} /> : null}
+        {config ? <ActiveScene key={sceneKey} /> : null}
       </StackCanvas>
 
       <div className="stack-overlay">
-        {config ? (
+        {config && config.text !== null ? (
           <TextMoment
-            key={currentIndex}
+            key={sceneKey}
             text={config.text}
             delay={config.textDelay}
             holdDuration={config.textHold}
@@ -104,7 +110,7 @@ export function StackProvider() {
           soundEnabled={soundEnabled}
           onToggleSound={toggleSound}
         />
-        {config ? <NextControl onComplete={advance} /> : null}
+        {config ? <SceneJumpNav onComplete={advance} /> : null}
         {config ? (
           <SceneChrome key={currentIndex} config={config} />
         ) : null}

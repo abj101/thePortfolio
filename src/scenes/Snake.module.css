@@ -7,10 +7,62 @@
   pointer-events: none;
 }
 
-.frame {
+.shell {
+  position: relative;
   width: var(--memory-snake-shell);
   aspect-ratio: 1;
+}
+
+.frame {
+  width: 100%;
+  height: 100%;
   border: 3px solid var(--color-ink);
   border-radius: 2px;
   box-shadow: inset 0 0 0 12px color-mix(in srgb, var(--color-paper) 45%, var(--color-mist));
+}
+
+.restart {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+  pointer-events: auto;
+  line-height: 0;
+  opacity: 0;
+  animation: snake-restart-in var(--duration-normal) var(--ease-out-quart) forwards;
+  transition: color var(--duration-normal) var(--ease-out-quart);
+}
+
+.restartIcon {
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  shape-rendering: geometricPrecision;
+}
+
+@media (hover: hover) {
+  .restart:hover,
+  .restart:focus-visible {
+    color: color-mix(in srgb, var(--color-ink) 55%, var(--color-mist));
+  }
+}
+
+@keyframes snake-restart-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }

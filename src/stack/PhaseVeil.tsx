@@ -45,7 +45,7 @@ export function PhaseVeil() {
   const handleTransitionEnd = (
     event: React.TransitionEvent<HTMLDivElement>,
   ) => {
-    if (event.propertyName !== "background-color" || !pendingSwap.current) return;
+    if (event.propertyName !== "opacity" || !pendingSwap.current) return;
 
     pendingSwap.current = false;
     if (swapFallback.current !== null) {

@@ -13,4 +13,6 @@ export type MemorySceneProps = {
   paused: boolean;
   /** False during intro only; stays true through completion fade-out. */
   displayed: boolean;
+  /** True while stack is in COMPLETING — sim must freeze immediately. */
+  completing: boolean;
 };

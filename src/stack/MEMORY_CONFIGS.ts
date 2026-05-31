@@ -6,7 +6,8 @@ export type MemoryConfig = {
   component: LazyExoticComponent<ComponentType<MemorySceneProps>>;
   /** Dev stub label in HTML overlay — omit for real scenes. */
   stubLabel?: string;
-  text: string;
+  /** null — scene owns intro; stack skips TextMoment and reveals canvas on ready */
+  text: string | null;
   textDelay: number;
   textHold: number;
   sound: string | null;
@@ -31,20 +32,18 @@ export const MEMORY_CONFIGS: MemoryConfig[] = [
   },
   {
     id: "memory-3",
-    component: lazy(() => import("../scenes/MemoryStubScene")),
-    stubLabel: "Memory 3 — stub",
-    text: "Memory three — coming soon.",
-    textDelay: 1400,
-    textHold: 4000,
+    component: lazy(() => import("../scenes/smash")),
+    text: null,
+    textDelay: 0,
+    textHold: 0,
     sound: null,
   },
   {
-    id: "memory-4",
-    component: lazy(() => import("../scenes/MemoryStubScene")),
-    stubLabel: "Memory 4 — stub",
-    text: "Memory four — coming soon.",
-    textDelay: 1400,
-    textHold: 4000,
+    id: "angryBirds",
+    component: lazy(() => import("../scenes/AngryBirds")),
+    text: "I was never bored on car rides.",
+    textDelay: 800,
+    textHold: 2400,
     sound: null,
   },
   {

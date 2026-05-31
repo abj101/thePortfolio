@@ -33,9 +33,9 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *:not(.text-moment):not(.escape-hatch):not(.stack-sound-toggle):not(.stack-next-btn),
-  *:not(.text-moment):not(.escape-hatch):not(.stack-sound-toggle):not(.stack-next-btn)::before,
-  *:not(.text-moment):not(.escape-hatch):not(.stack-sound-toggle):not(.stack-next-btn)::after {
+  *:not(.text-moment):not(.escape-hatch):not(.stack-sound-toggle):not(.stack-chrome-btn),
+  *:not(.text-moment):not(.escape-hatch):not(.stack-sound-toggle):not(.stack-chrome-btn)::before,
+  *:not(.text-moment):not(.escape-hatch):not(.stack-sound-toggle):not(.stack-chrome-btn)::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }

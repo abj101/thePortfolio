@@ -29,3 +29,6 @@ npm run preview
 ```
 
 Deploy `dist/` to Vercel or GitHub Pages.
+
+External Assets:
+https://monopixelart.itch.io/character-pack

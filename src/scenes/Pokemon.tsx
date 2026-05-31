@@ -2,10 +2,12 @@ import { Html } from "@react-three/drei";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useReducer,
   useRef,
   useState,
   type AnimationEvent,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import dsSvg from "../assets/DSDrawn.svg?raw";
@@ -24,6 +26,41 @@ const ENEMY_DMG_MIN = 4;
 const ENEMY_DMG_MAX = 6;
 const COMPLETE_DELAY = 1200;
 const TYPEWRITER_SPEED = 35;
+
+// DSi XL shell; each LCD is 256×192 native.
+const DS_NATIVE_W = 534;
+const DS_NATIVE_H = 542;
+
+function stackChromeInsetPx(): number {
+  const probe = document.createElement("div");
+  probe.style.position = "absolute";
+  probe.style.visibility = "hidden";
+  probe.style.paddingLeft = "var(--stack-chrome-inset)";
+  document.body.appendChild(probe);
+  const px = parseFloat(getComputedStyle(probe).paddingLeft);
+  probe.remove();
+  return Number.isFinite(px) ? px : 24;
+}
+
+function computeDsFitScale(): number {
+  const inset = stackChromeInsetPx();
+  const availW = window.innerWidth - 2 * inset;
+  const availH = window.innerHeight - 2 * inset;
+  return Math.min(1, availW / DS_NATIVE_W, availH / DS_NATIVE_H);
+}
+
+function useDsFitScale(): number {
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const update = () => setScale(computeDsFitScale());
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
+  return scale;
+}
 const ENEMY_TURN_DELAY = 600;
 const DIALOGUE_PAUSE = 900;
 const INTRO_LINE_PAUSE = 1500;
@@ -166,6 +203,7 @@ function PokemonBattle({
   paused,
   displayed,
 }: MemorySceneProps) {
+  const dsFitScale = useDsFitScale();
   const reducedMotion = usePrefersReducedMotion();
   const [battle, dispatch] = useReducer(battleReducer, initialBattle);
   const [playerHp, setPlayerHp] = useState(PLAYER_MAX_HP);
@@ -560,9 +598,18 @@ function PokemonBattle({
 
   const movesDisabled = paused || battle.phase !== "PLAYER_TURN";
 
+  const rootStyle = {
+    "--ds-fit-scale": dsFitScale,
+  } as CSSProperties;
+
   return (
-    <div className={styles.root} data-displayed={displayed || undefined}>
-      <div className={styles.dsShell}>
+    <div
+      className={styles.root}
+      style={rootStyle}
+      data-displayed={displayed || undefined}
+    >
+      <div className={styles.dsFit}>
+        <div className={styles.dsShell}>
         <div
           className={styles.dsSvg}
           dangerouslySetInnerHTML={{ __html: dsSvg }}
@@ -660,6 +707,7 @@ function PokemonBattle({
                   LEER
                 </button>
               </div>
+        </div>
         </div>
       </div>
     </div>

@@ -27,7 +27,8 @@
    * Snake (phone) scales slightly more aggressively than DS (handheld).
    */
   --memory-snake-shell: min(72vw, clamp(17.5rem, 38vw, 26rem));
-  --memory-pokemon-shell: min(92vw, clamp(24.5rem, 35vw, 32.2rem));
+  /* Angry Birds — iPhone 3GS landscape (480×320) */
+  --memory-angrybirds-shell: min(92vw, clamp(20rem, 52vw, 40rem));
 
   /* Path A stack overlay — readable at desk distance on large monitors */
   --text-memory-caption: clamp(1.25rem, 1.05rem + 0.85vw, 1.875rem);

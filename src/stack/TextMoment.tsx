@@ -13,6 +13,8 @@ type TextMomentProps = {
 
 export function TextMoment({ text, delay, holdDuration }: TextMomentProps) {
   const phase = useStackStore((s) => s.phase);
+  const memoryVisible = useStackStore((s) => s.memoryVisible);
+  const sceneJumpKey = useStackStore((s) => s.sceneJumpKey);
   const hideMemory = useStackStore((s) => s.hideMemory);
   const showMemory = useStackStore((s) => s.showMemory);
   const reducedMotion = usePrefersReducedMotion();
@@ -35,14 +37,23 @@ export function TextMoment({ text, delay, holdDuration }: TextMomentProps) {
   }, [showMemory]);
 
   useLayoutEffect(() => {
-    hideMemory();
     setVisible(false);
     introFadePending.current = false;
     clearIntroRevealFallback();
-  }, [hideMemory, text]);
+    if (!useStackStore.getState().memoryVisible) {
+      hideMemory();
+    }
+  }, [text, sceneJumpKey, hideMemory]);
+
+  useLayoutEffect(() => {
+    if (!memoryVisible) return;
+    setVisible(false);
+    introFadePending.current = false;
+    clearIntroRevealFallback();
+  }, [memoryVisible, sceneJumpKey]);
 
   useEffect(() => {
-    if (phase !== "PLAYING") return;
+    if (phase !== "PLAYING" || memoryVisible) return;
 
     const showDelay = reducedMotion ? 0 : delay;
     const hold = reducedMotion ? 0 : holdDuration;
@@ -65,6 +76,7 @@ export function TextMoment({ text, delay, holdDuration }: TextMomentProps) {
     };
   }, [
     phase,
+    memoryVisible,
     delay,
     holdDuration,
     reducedMotion,
@@ -77,7 +89,7 @@ export function TextMoment({ text, delay, holdDuration }: TextMomentProps) {
   }, [phase]);
 
   useEffect(() => {
-    if (phase === "PLAYING" || phase === "COMPLETING") return;
+    if (phase !== "TRANSITIONING") return;
     setVisible(false);
     hideMemory();
   }, [phase, hideMemory]);
@@ -89,7 +101,6 @@ export function TextMoment({ text, delay, holdDuration }: TextMomentProps) {
       return;
     }
 
-    // Only end of intro fade-out — ignore fade-in / interrupted transitionend.
     if (phase !== "PLAYING" || !introFadePending.current) return;
 
     const opacity = parseFloat(

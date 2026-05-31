@@ -1,14 +1,10 @@
-import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  type RefObject,
-} from "react";
-import * as THREE from "three";
-import type { Mesh } from "three";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { VscDebugRestart } from "react-icons/vsc";
+import type { Mesh, MeshBasicMaterial } from "three";
+import { PLAYFIELD_SCREEN_FRAME_ID } from "../canvas/playfieldChrome";
+import { usePlayfieldChromePortal } from "../canvas/PlayfieldChromePortal";
+import { usePlayfieldCamera } from "../canvas/usePlayfieldCamera";
 import type { MemorySceneProps } from "../stack/types";
 import { colors, inkMuted } from "../theme/colors";
 import styles from "./Snake.module.css";
@@ -18,12 +14,14 @@ const CELL = 1;
 const TICK = 0.15;
 const APPLES_TO_WIN = 3;
 const COMPLETE_DELAY = 400;
+const DEAD_FLASH_INTERVAL = 0.14;
+const DEAD_FLASH_COUNT = 3;
+const DEAD_FLASH_DURATION = DEAD_FLASH_COUNT * DEAD_FLASH_INTERVAL * 2;
+const DEAD_FADE_DURATION = 0.45;
 const SEGMENT_SIZE = 0.85;
 const APPLE_OUTER_SIZE = SEGMENT_SIZE;
 const APPLE_INNER_SIZE = 0.52;
 const MAX_BODY_SEGMENTS = 5;
-const BEZEL_INSET_PX = 12;
-/** Match grid extent to the inner playfield (inside the CSS bezel). */
 const GRID_VIEW_INSET = 0;
 
 const INITIAL_SNAKE: [number, number][] = [
@@ -64,8 +62,33 @@ function isOpposite(a: Vec2, b: Vec2): boolean {
   return a[0] === -b[0] && a[1] === -b[1];
 }
 
+function isOutOfBounds([x, y]: Vec2): boolean {
+  return x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE;
+}
+
 function gridForwardToWorld([dx, dy]: Vec2): Vec2 {
   return [dx, -dy];
+}
+
+type DeathPhase = "flash" | "fade" | "restart";
+
+function getDeathVisuals(elapsed: number): {
+  phase: DeathPhase;
+  snakeVisible: boolean;
+  opacity: number;
+} {
+  if (elapsed < DEAD_FLASH_DURATION) {
+    return {
+      phase: "flash",
+      snakeVisible: Math.floor(elapsed / DEAD_FLASH_INTERVAL) % 2 === 0,
+      opacity: 1,
+    };
+  }
+  if (elapsed < DEAD_FLASH_DURATION + DEAD_FADE_DURATION) {
+    const t = (elapsed - DEAD_FLASH_DURATION) / DEAD_FADE_DURATION;
+    return { phase: "fade", snakeVisible: true, opacity: 1 - t };
+  }
+  return { phase: "restart", snakeVisible: false, opacity: 0 };
 }
 
 function directionFromKey(key: string, code: string): Vec2 | null {
@@ -104,60 +127,6 @@ function directionFromKey(key: string, code: string): Vec2 | null {
   }
 }
 
-function PlayfieldCamera({
-  frameRef,
-}: {
-  frameRef: RefObject<HTMLDivElement | null>;
-}) {
-  const { camera, gl, size } = useThree();
-
-  const syncCamera = useCallback(() => {
-    const frame = frameRef.current;
-    if (!frame || !(camera instanceof THREE.OrthographicCamera)) return;
-
-    const canvasRect = gl.domElement.getBoundingClientRect();
-    const frameRect = frame.getBoundingClientRect();
-    const playPx =
-      Math.min(frameRect.width, frameRect.height) - BEZEL_INSET_PX * 2;
-
-    if (playPx <= 0) return;
-
-    camera.zoom = playPx / (GRID_SIZE + GRID_VIEW_INSET * 2);
-
-    const frameCx = frameRect.left + frameRect.width / 2;
-    const frameCy = frameRect.top + frameRect.height / 2;
-    const canvasCx = canvasRect.left + canvasRect.width / 2;
-    const canvasCy = canvasRect.top + canvasRect.height / 2;
-
-    camera.position.set(
-      (frameCx - canvasCx) / camera.zoom,
-      -(frameCy - canvasCy) / camera.zoom,
-      10,
-    );
-    camera.updateProjectionMatrix();
-  }, [camera, frameRef, gl]);
-
-  useLayoutEffect(() => {
-    syncCamera();
-    const frame = frameRef.current;
-    if (!frame) return;
-
-    const observer = new ResizeObserver(syncCamera);
-    observer.observe(frame);
-    observer.observe(gl.domElement);
-    window.addEventListener("resize", syncCamera);
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", syncCamera);
-    };
-  }, [frameRef, gl, syncCamera, size.width, size.height]);
-
-  useFrame(syncCamera);
-
-  return null;
-}
-
 export default function Snake({
   onComplete,
   soundEnabled: _soundEnabled,
@@ -166,6 +135,12 @@ export default function Snake({
   displayed,
 }: MemorySceneProps) {
   const frameRef = useRef<HTMLDivElement>(null);
+  const getZoom = useCallback(
+    (playW: number, playH: number) =>
+      Math.min(playW, playH) / (GRID_SIZE + GRID_VIEW_INSET * 2),
+    [],
+  );
+  usePlayfieldCamera(displayed, getZoom);
 
   const snakeRef = useRef<Vec2[]>(INITIAL_SNAKE.map((seg) => [...seg]));
   const dirRef = useRef<Vec2>([...INITIAL_DIR]);
@@ -174,6 +149,10 @@ export default function Snake({
   const appleRef = useRef<Vec2>(spawnApple(INITIAL_SNAKE));
   const applesRef = useRef(0);
   const doneRef = useRef(false);
+  const deadRef = useRef(false);
+  const deadElapsedRef = useRef(0);
+  const restartOfferedRef = useRef(false);
+  const [showRestart, setShowRestart] = useState(false);
   const onCompleteRef = useRef(onComplete);
   const completeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -187,6 +166,43 @@ export default function Snake({
   const { gl } = useThree();
   onCompleteRef.current = onComplete;
 
+  const setMeshOpacity = (mesh: Mesh | null, opacity: number) => {
+    if (!mesh) return;
+    const mat = mesh.material as MeshBasicMaterial;
+    mat.transparent = true;
+    mat.opacity = opacity;
+  };
+
+  const setSnakeAppleOpacity = (opacity: number) => {
+    setMeshOpacity(headRef.current, opacity);
+    setMeshOpacity(eyeLeftRef.current, opacity);
+    setMeshOpacity(eyeRightRef.current, opacity);
+    for (const mesh of bodyRefs.current) {
+      setMeshOpacity(mesh, opacity);
+    }
+    setMeshOpacity(appleOuterRef.current, opacity);
+    setMeshOpacity(appleInnerRef.current, opacity);
+  };
+
+  const resetGame = useCallback(() => {
+    snakeRef.current = INITIAL_SNAKE.map((seg) => [...seg]);
+    dirRef.current = [...INITIAL_DIR];
+    nextDirRef.current = [...INITIAL_DIR];
+    accumRef.current = 0;
+    appleRef.current = spawnApple(snakeRef.current);
+    applesRef.current = 0;
+    deadRef.current = false;
+    deadElapsedRef.current = 0;
+    restartOfferedRef.current = false;
+    setShowRestart(false);
+    setSnakeAppleOpacity(1);
+  }, []);
+
+  const handleRestart = useCallback(() => {
+    resetGame();
+    gl.domElement.focus({ preventScroll: true });
+  }, [gl, resetGame]);
+
   useEffect(() => {
     if (paused) return;
 
@@ -196,7 +212,7 @@ export default function Snake({
     canvas.focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (doneRef.current) return;
+      if (doneRef.current || deadRef.current) return;
 
       const next = directionFromKey(event.key, event.code);
       if (!next) return;
@@ -224,11 +240,18 @@ export default function Snake({
   }, []);
 
   const syncMeshes = () => {
+    const deathVisuals = deadRef.current
+      ? getDeathVisuals(deadElapsedRef.current)
+      : null;
+    const snakeVisible = deathVisuals ? deathVisuals.snakeVisible : true;
+    const playOpacity = deathVisuals ? deathVisuals.opacity : 1;
+
     const snake = snakeRef.current;
     const head = snake[0];
     if (head && headRef.current) {
       const [hx, hy] = toWorld(head[0], head[1]);
       headRef.current.position.set(hx, hy, 0.01);
+      headRef.current.visible = snakeVisible;
     }
 
     const [fwdX, fwdY] = gridForwardToWorld(dirRef.current);
@@ -243,6 +266,7 @@ export default function Snake({
         fwdY * eyeForward + perpY * eyeSpread,
         0.02,
       );
+      eyeLeftRef.current.visible = snakeVisible;
     }
     if (eyeRightRef.current) {
       eyeRightRef.current.position.set(
@@ -250,6 +274,7 @@ export default function Snake({
         fwdY * eyeForward - perpY * eyeSpread,
         0.02,
       );
+      eyeRightRef.current.visible = snakeVisible;
     }
 
     for (let i = 0; i < bodyRefs.current.length; i++) {
@@ -260,9 +285,13 @@ export default function Snake({
         mesh.visible = false;
         continue;
       }
-      mesh.visible = true;
+      mesh.visible = snakeVisible;
       const [bx, by] = toWorld(segment[0], segment[1]);
       mesh.position.set(bx, by, 0);
+    }
+
+    if (deadRef.current) {
+      setSnakeAppleOpacity(playOpacity);
     }
 
     const apple = appleRef.current;
@@ -270,7 +299,12 @@ export default function Snake({
       const [ax, ay] = toWorld(apple[0], apple[1]);
       appleOuterRef.current.position.set(ax, ay, 0.02);
       appleInnerRef.current.position.set(ax, ay, 0.03);
-      const showApple = applesRef.current < APPLES_TO_WIN && !doneRef.current;
+      const showApple =
+        applesRef.current < APPLES_TO_WIN &&
+        !doneRef.current &&
+        (!deadRef.current ||
+          deathVisuals?.phase === "flash" ||
+          deathVisuals?.phase === "fade");
       appleOuterRef.current.visible = showApple;
       appleInnerRef.current.visible = showApple;
     }
@@ -278,6 +312,17 @@ export default function Snake({
 
   useFrame((_, delta) => {
     if (paused) return;
+
+    if (deadRef.current) {
+      deadElapsedRef.current += delta;
+      const deathVisuals = getDeathVisuals(deadElapsedRef.current);
+      if (deathVisuals.phase === "restart" && !restartOfferedRef.current) {
+        restartOfferedRef.current = true;
+        setShowRestart(true);
+      }
+      syncMeshes();
+      return;
+    }
 
     syncMeshes();
 
@@ -290,10 +335,16 @@ export default function Snake({
     dirRef.current = [...nextDirRef.current];
     const [dx, dy] = dirRef.current;
     const head = snakeRef.current[0];
-    const newHead: Vec2 = [
-      (head[0] + dx + GRID_SIZE) % GRID_SIZE,
-      (head[1] + dy + GRID_SIZE) % GRID_SIZE,
-    ];
+    const newHead: Vec2 = [head[0] + dx, head[1] + dy];
+
+    if (isOutOfBounds(newHead)) {
+      deadRef.current = true;
+      deadElapsedRef.current = 0;
+      restartOfferedRef.current = false;
+      setShowRestart(false);
+      syncMeshes();
+      return;
+    }
 
     const ateApple =
       newHead[0] === appleRef.current[0] && newHead[1] === appleRef.current[1];
@@ -318,21 +369,48 @@ export default function Snake({
     syncMeshes();
   });
 
-  if (!displayed) return null;
+  usePlayfieldChromePortal(
+    () => (
+      <div
+        className={styles.overlay}
+        style={{ opacity: displayed ? 1 : 0 }}
+      >
+        <div className={styles.shell}>
+          <div
+            id={PLAYFIELD_SCREEN_FRAME_ID}
+            ref={frameRef}
+            className={styles.frame}
+            aria-hidden="true"
+          />
+          {showRestart ? (
+            <button
+              type="button"
+              className={styles.restart}
+              onClick={handleRestart}
+              aria-label="Restart game"
+            >
+              <VscDebugRestart className={styles.restartIcon} aria-hidden />
+            </button>
+          ) : null}
+        </div>
+      </div>
+    ),
+    [displayed, showRestart, handleRestart],
+  );
 
   return (
     <>
-      <PlayfieldCamera frameRef={frameRef} />
+      <group visible={displayed}>
       <mesh ref={headRef}>
         <planeGeometry args={[SEGMENT_SIZE, SEGMENT_SIZE]} />
-        <meshBasicMaterial color={COLORS.snake} />
+        <meshBasicMaterial color={COLORS.snake} transparent />
         <mesh ref={eyeLeftRef}>
           <planeGeometry args={[0.1, 0.1]} />
-          <meshBasicMaterial color={COLORS.eyes} />
+          <meshBasicMaterial color={COLORS.eyes} transparent />
         </mesh>
         <mesh ref={eyeRightRef}>
           <planeGeometry args={[0.1, 0.1]} />
-          <meshBasicMaterial color={COLORS.eyes} />
+          <meshBasicMaterial color={COLORS.eyes} transparent />
         </mesh>
       </mesh>
 
@@ -345,24 +423,19 @@ export default function Snake({
           visible={false}
         >
           <planeGeometry args={[SEGMENT_SIZE, SEGMENT_SIZE]} />
-          <meshBasicMaterial color={COLORS.snake} />
+          <meshBasicMaterial color={COLORS.snake} transparent />
         </mesh>
       ))}
 
       <mesh ref={appleOuterRef}>
         <planeGeometry args={[APPLE_OUTER_SIZE, APPLE_OUTER_SIZE]} />
-        <meshBasicMaterial color={COLORS.appleOuter} />
+        <meshBasicMaterial color={COLORS.appleOuter} transparent />
       </mesh>
       <mesh ref={appleInnerRef}>
         <planeGeometry args={[APPLE_INNER_SIZE, APPLE_INNER_SIZE]} />
-        <meshBasicMaterial color={COLORS.appleInner} />
+        <meshBasicMaterial color={COLORS.appleInner} transparent />
       </mesh>
-
-      <Html fullscreen style={{ pointerEvents: "none" }}>
-        <div className={styles.overlay}>
-          <div ref={frameRef} className={styles.frame} aria-hidden="true" />
-        </div>
-      </Html>
+      </group>
     </>
   );
 }

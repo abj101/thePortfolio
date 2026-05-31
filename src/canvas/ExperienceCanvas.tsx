@@ -21,7 +21,7 @@ export function ExperienceCanvas({ children, className }: ExperienceCanvasProps)
       orthographic
       camera={{ position: [0, 0, 10], zoom: 50 }}
       tabIndex={0}
-      gl={{ antialias: true, alpha: false }}
+      gl={{ antialias: true, alpha: false, preserveDrawingBuffer: true }}
       onCreated={({ gl }) => {
         gl.setClearColor(new THREE.Color(colorsThree.paper), 1);
       }}

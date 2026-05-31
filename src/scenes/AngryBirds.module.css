@@ -1,0 +1,83 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* Landscape phone.svg — viewBox 0 0 354 192; screen rect after its -90° transform. */
+.phone {
+  position: relative;
+  width: var(--memory-angrybirds-shell);
+  aspect-ratio: 354 / 192;
+  --phone-w: 354;
+  --phone-h: 192;
+  --screen-x: 58.5;
+  --screen-y: 16.5;
+  --screen-w: 236;
+  --screen-h: 157;
+}
+
+.phoneArt {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.screen {
+  position: absolute;
+  left: calc(100% * var(--screen-x) / var(--phone-w));
+  top: calc(100% * var(--screen-y) / var(--phone-h));
+  width: calc(100% * var(--screen-w) / var(--phone-w));
+  height: calc(100% * var(--screen-h) / var(--phone-h));
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.stars {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.star {
+  width: 3.5rem;
+  height: 3.5rem;
+  transform: scale(0.6);
+  opacity: 0.2;
+  transition:
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 150ms ease-out;
+}
+
+.star path {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.star.revealed {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.star.revealed path {
+  fill: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star {
+    transition-duration: 0.01ms;
+  }
+
+  .star.revealed {
+    transform: scale(1);
+  }
+}

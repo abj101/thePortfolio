@@ -9,7 +9,7 @@ export function NextControl({ onComplete }: NextControlProps) {
   return (
     <button
       type="button"
-      className="stack-next-btn"
+      className="stack-chrome-btn stack-next-btn"
       onClick={onComplete}
       aria-label="Next scene"
     >

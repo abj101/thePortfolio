@@ -11,7 +11,7 @@ export function SoundToggle({ soundEnabled, onToggleSound }: SoundToggleProps) {
   return (
     <button
       type="button"
-      className="stack-sound-toggle"
+      className="stack-chrome-btn stack-sound-toggle"
       onClick={onToggleSound}
       aria-label={soundEnabled ? "Mute sound" : "Unmute sound"}
       aria-pressed={soundEnabled}

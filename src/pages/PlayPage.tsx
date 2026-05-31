@@ -9,8 +9,10 @@ export function PlayPage() {
   useLayoutEffect(() => {
     useStackStore.setState({
       currentIndex: 0,
-      phase: "PLAYING",
+      phase: "LOADING",
       memoryVisible: false,
+      sceneJumpKey: 0,
+      pendingJumpIndex: null,
     });
   }, []);
 
