@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { findProject, type Project } from "../data/projects";
+import { findProject, type Project, type Section } from "../data/projects";
 import styles from "./PortfolioPage.module.css";
 
 export function Cover({ project }: { project: Project }) {
@@ -14,57 +14,60 @@ export function Cover({ project }: { project: Project }) {
 
 // ponytail: native HLS only (Chrome, Safari, Edge); Firefox gets a poster linking out. Add hls.js if that matters.
 const canPlayHls = document.createElement("video").canPlayType("application/vnd.apple.mpegurl") !== "";
+const isVideo = (src: string) => /\.(mp4|m3u8)$/.test(src);
 
-function Trailer({ project }: { project: Project }) {
-  const { src, poster } = project.trailer!;
-  if (!canPlayHls) {
-    return (
-      <a href={project.playUrl} target="_blank" rel="noreferrer">
-        <img className={`${styles.cover} ${styles.slide}`} src={poster} alt={`${project.title} trailer (opens Steam)`} />
-      </a>
-    );
+// Projects without hand-written sections get two: the trailer (if any) by the overview, a gallery of every image by the other.
+function sectionsOf(p: Project): readonly Section[] {
+  if (p.sections) return p.sections;
+  const gallery = (p.images ?? []).map((src, i) => ({ src, caption: p.captions?.[i] }));
+  return [
+    { heading: "Overview", body: p.summary, ...(p.trailer ? { media: [p.trailer.src] } : { gallery }) },
+    { heading: "What I built", bullets: p.highlights, ...(p.trailer && { gallery }) },
+  ];
+}
+
+function Media({ src, project, onOpen }: { src: string; project: Project; onOpen: (src: string) => void }) {
+  if (isVideo(src)) {
+    const poster = project.trailer?.src === src ? project.trailer.poster : undefined;
+    if (src.endsWith(".m3u8") && !canPlayHls) {
+      return (
+        <a href={project.playUrl} target="_blank" rel="noreferrer">
+          <img src={poster} alt={`${project.title} trailer (opens externally)`} />
+        </a>
+      );
+    }
+    return <video src={src} poster={poster} controls playsInline preload={src.endsWith(".mp4") ? "metadata" : "none"} aria-label={`${project.title} video`} />;
   }
   return (
-    <video
-      className={`${styles.cover} ${styles.slide}`}
-      src={src}
-      poster={poster}
-      controls
-      preload="none"
-      aria-label={`${project.title} trailer`}
-    />
+    <button type="button" onClick={() => onOpen(src)} aria-label="Enlarge image">
+      <img src={src} alt={`${project.title}: ${src.split("/").pop()}`} loading="lazy" />
+    </button>
   );
 }
 
-function Slideshow({ project }: { project: Project }) {
+function Gallery({ items, title, onOpen }: { items: NonNullable<Section["gallery"]>; title: string; onOpen: (src: string) => void }) {
   const [i, setI] = useState(0);
-  const images = project.images ?? [];
-  const n = images.length;
-  if (n < 2) return <Cover project={project} />;
+  const n = items.length;
+  if (!n) return null;
+  const { src, caption } = items[i];
   return (
-    <div className={styles.slideshow}>
-      <img
-        className={`${styles.cover} ${styles.slide}`}
-        src={images[i]}
-        alt={`${project.title} screenshot ${i + 1} of ${n}`}
-      />
-      <div className={styles.slideControls}>
-        <button type="button" onClick={() => setI((i - 1 + n) % n)} aria-label="Previous screenshot">
-          ←
-        </button>
-        <span>
-          {i + 1} / {n}
-        </span>
-        <button type="button" onClick={() => setI((i + 1) % n)} aria-label="Next screenshot">
-          →
-        </button>
-      </div>
-    </div>
+    <figure className={styles.gallery}>
+      <button type="button" onClick={() => onOpen(src)} aria-label="Enlarge image">
+        <img src={src} alt={caption ?? `${title} screenshot ${i + 1}`} />
+      </button>
+      {(n > 1 || caption) && <figcaption>
+        {n > 1 && <button type="button" onClick={() => setI((i - 1 + n) % n)} aria-label="Previous image">←</button>}
+        <span>{caption} {n > 1 && <small>{i + 1} / {n}</small>}</span>
+        {n > 1 && <button type="button" onClick={() => setI((i + 1) % n)} aria-label="Next image">→</button>}
+      </figcaption>}
+    </figure>
   );
 }
 
 export function ProjectPage() {
   const project = findProject(useParams().slug);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const big = useRef<HTMLImageElement>(null);
 
   if (!project) {
     return (
@@ -76,6 +79,11 @@ export function ProjectPage() {
       </div>
     );
   }
+
+  const open = (src: string) => {
+    big.current!.src = src;
+    dialog.current!.showModal();
+  };
 
   return (
     <div className={styles.page}>
@@ -95,25 +103,6 @@ export function ProjectPage() {
             <li key={tag}>{tag}</li>
           ))}
         </ul>
-      </header>
-
-      <section className={styles.projects}>
-        <div className={styles.featuredMedia}>
-          {project.trailer ? (
-            <Trailer project={project} />
-          ) : (
-            <Slideshow key={project.slug} project={project} />
-          )}
-        </div>
-        <p className={styles.tagline}>{project.summary}</p>
-
-        <h2 className={styles.sectionTitle}>Highlights</h2>
-        <ul className={styles.tagline}>
-          {project.highlights.map((h) => (
-            <li key={h}>{h}</li>
-          ))}
-        </ul>
-
         <div className={styles.cardActions}>
           {project.playUrl?.startsWith("/") && (
             <Link className={styles.primaryAction} to={project.playUrl}>
@@ -125,13 +114,50 @@ export function ProjectPage() {
               Play
             </a>
           )}
+          {project.siteUrl && (
+            <a className={styles.secondaryAction} href={project.siteUrl} target="_blank" rel="noreferrer">
+              Website
+            </a>
+          )}
           {project.repoUrl && (
             <a className={styles.secondaryAction} href={project.repoUrl} target="_blank" rel="noreferrer">
               Source on GitHub
             </a>
           )}
         </div>
-      </section>
+      </header>
+
+      {sectionsOf(project).map((section) => (
+        <section key={`${project.slug}-${section.heading}`} className={styles.detailSection}>
+          <div className={styles.detailText}>
+            <h2 className={styles.sectionTitle}>{section.heading}</h2>
+            {section.body && <p className={styles.tagline}>{section.body}</p>}
+            {section.bullets && (
+              <ul className={styles.tagline}>
+                {section.bullets.map((b) => (
+                  <li key={b}>{b}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {!!section.gallery?.length && (
+            <div className={styles.detailMedia}>
+              <Gallery items={section.gallery} title={project.title} onOpen={open} />
+            </div>
+          )}
+          {!!section.media?.length && (
+            <div className={styles.detailMedia}>
+              {section.media.map((src) => (
+                <Media key={src} src={src} project={project} onOpen={open} />
+              ))}
+            </div>
+          )}
+        </section>
+      ))}
+
+      <dialog ref={dialog} className={styles.lightbox} onClick={() => dialog.current!.close()}>
+        <img ref={big} alt="" />
+      </dialog>
     </div>
   );
 }

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" font-family="DM Sans, system-ui, sans-serif" role="img" aria-labelledby="t">
+  <title id="t">Second Hand's loop: the game screen is perceived by a vision model, stored in a world model, an action is chosen with a predicted effect, pressed as buttons, and the prediction is checked against what happened</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3b3630"/></marker>
+  </defs>
+  <rect width="640" height="360" fill="#f4f2ec"/>
+  <g fill="none" stroke="#3b3630" stroke-width="1.5">
+    <rect x="30" y="50" width="170" height="80"/>
+    <rect x="235" y="50" width="170" height="80"/>
+    <rect x="440" y="50" width="170" height="80" stroke-width="2.5"/>
+    <rect x="440" y="230" width="170" height="80"/>
+    <rect x="235" y="230" width="170" height="80"/>
+    <rect x="30" y="230" width="170" height="80"/>
+  </g>
+  <g fill="none" stroke="#3b3630" stroke-width="1.5" marker-end="url(#a)">
+    <path d="M200 90H233"/>
+    <path d="M405 90H438"/>
+    <path d="M525 130V228"/>
+    <path d="M440 270H407"/>
+    <path d="M235 270H202"/>
+    <path d="M115 230V132"/>
+  </g>
+  <g fill="#3b3630" font-size="15" font-weight="600" text-anchor="middle">
+    <text x="115" y="78">Game screen</text>
+    <text x="320" y="78">Perceive</text>
+    <text x="525" y="78">World model</text>
+    <text x="525" y="258">Choose + predict</text>
+    <text x="320" y="258">Act</text>
+    <text x="115" y="258">Check</text>
+  </g>
+  <g fill="#3b3630" fill-opacity="0.75" font-size="12" text-anchor="middle">
+    <text x="115" y="98">pixels only, no game data</text>
+    <text x="115" y="114">PyBoy emulator</text>
+    <text x="320" y="98">vision model reads text,</text>
+    <text x="320" y="114">things and possible actions</text>
+    <text x="525" y="98">places, things, what leads</text>
+    <text x="525" y="114">where, with evidence</text>
+    <text x="525" y="278">one action, and what</text>
+    <text x="525" y="294">should happen next</text>
+    <text x="320" y="278">walk, talk, pick a menu</text>
+    <text x="320" y="294">item: button presses</text>
+    <text x="115" y="278">did the prediction</text>
+    <text x="115" y="294">come true? hit or miss</text>
+  </g>
+  <text x="320" y="190" fill="#3b3630" fill-opacity="0.6" font-size="12" text-anchor="middle">every step</text>
+</svg>
