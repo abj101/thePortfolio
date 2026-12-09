@@ -23,6 +23,7 @@ export type Project = {
   siteUrl?: string;
   sections?: readonly Section[]; // detail page; without them it's built from summary, highlights, trailer and images
   images?: readonly string[]; // files in public/covers; first one is the card cover
+  thumb?: string; // 4:3 card image, when the first image crops badly
   captions?: readonly string[]; // one per image, same order, shown in the detail page gallery
   trailer?: { src: string; poster: string }; // first media of the Overview section on the detail page
 };
@@ -100,7 +101,7 @@ export const PROJECTS: readonly Project[] = [
       },
     ],
     images: [
-      C + "ward-score.jpg",
+      C + "ward-thumb.jpg",
       C + "ward-league.jpg",
       C + "ward-player.jpg",
       C + "ward-runes.jpg",
@@ -163,6 +164,7 @@ export const PROJECTS: readonly Project[] = [
     ],
     repoUrl: "https://github.com/marcustierney/TheLastStick",
     playUrl: "https://store.steampowered.com/app/4744560/The_Lone_Stick/",
+    thumb: C + "the-lone-stick-thumb.jpg",
     images: [C + "the-lone-stick.jpg"],
     captions: ["The Lone Stick's title art"],
     trailer: {
@@ -206,6 +208,7 @@ export const PROJECTS: readonly Project[] = [
       "Checks on every run that it is using the exact game version it was built for, so results can't quietly drift (pinned source commit and SHA-256 checks)",
       "Plays out every possible move many times to account for luck, then ranks them (paired sampling over the game's randomness)",
     ],
+    thumb: C + "sidedex-thumb.jpg",
     images: [
       C + "sidedex.webp",
       C + "sidedex-calc.png",
