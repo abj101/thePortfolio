@@ -1,68 +1,9 @@
 import { Link } from "react-router-dom";
-import { FEATURED, PROJECTS } from "../data/projects";
+import { FEATURED, PROJECTS, type Project } from "../data/projects";
 import { Cover } from "./ProjectPage";
 import styles from "./PortfolioPage.module.css";
 
-export function PortfolioPage() {
-  return (
-    <div className={styles.page}>
-      <header className={styles.hero}>
-        <h1 className={styles.name}>AYUSH BANDOPADHYAY</h1>
-        <p className={styles.specialization}>
-          Gameplay Programmer — Game Feel &amp; Player Systems
-        </p>
-        <p className={styles.stack}>Unity · C# · JavaScript · Phaser 3</p>
-
-        <nav className={styles.contact} aria-label="Contact links">
-          <a href="#resume">Resume</a>
-          <span aria-hidden="true">·</span>
-          <a href="https://github.com/abj101" target="_blank" rel="noreferrer">
-            GitHub
-          </a>
-          <span aria-hidden="true">·</span>
-          <a href="https://www.linkedin.com/in/ayushbandopadhyay" target="_blank" rel="noreferrer">
-            LinkedIn
-          </a>
-          <span aria-hidden="true">·</span>
-          <a href="mailto:ayushbj1@gmail.com">Email</a>
-        </nav>
-      </header>
-
-      <section className={styles.projects} aria-labelledby="projects-heading">
-        <h2 id="projects-heading" className={styles.sectionTitle}>
-          Projects
-        </h2>
-
-        <article className={styles.featured} aria-labelledby="featured-title">
-          <div className={styles.featuredMedia}>
-            <Cover project={FEATURED} />
-          </div>
-          <div className={styles.featuredBody}>
-            <h3 id="featured-title" className={styles.featuredTitle}>
-              {FEATURED.title}
-            </h3>
-            <p className={styles.tagline}>{FEATURED.tagline}</p>
-            <ul className={styles.tech}>
-              {FEATURED.tech.map((tag) => (
-                <li key={tag}>{tag}</li>
-              ))}
-            </ul>
-            <div className={styles.featuredActions}>
-              <Link className={styles.primaryAction} to="/play">
-                Enter Experience
-              </Link>
-              <Link
-                className={styles.secondaryAction}
-                to={`/projects/${FEATURED.slug}`}
-              >
-                View Project
-              </Link>
-            </div>
-          </div>
-        </article>
-
-        <ul className={styles.grid}>
-          {PROJECTS.map((project) => (
+const card = (project: Project) => (
             <li key={project.slug}>
               <article className={styles.card}>
                 <div className={styles.media} aria-hidden="true">
@@ -93,7 +34,7 @@ export function PortfolioPage() {
                       </a>
                     )}
                     <Link
-                      className={styles.secondaryAction}
+                      className={`${styles.secondaryAction} ${styles.viewLink}`}
                       to={`/projects/${project.slug}`}
                     >
                       View Project
@@ -102,8 +43,69 @@ export function PortfolioPage() {
                 </div>
               </article>
             </li>
-          ))}
-        </ul>
+);
+
+export function PortfolioPage() {
+  return (
+    <div className={styles.page}>
+      <header className={styles.hero}>
+        <h1 className={styles.name}>AYUSH BANDOPADHYAY</h1>
+        <p className={styles.specialization}>
+          Software Engineer — Systems, Apps &amp; Games
+        </p>
+        <p className={styles.stack}>Rust · Swift · Python · TypeScript · C#</p>
+
+        <nav className={styles.contact} aria-label="Contact links">
+          <a href="#resume">Resume</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/abj101" target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+          <span aria-hidden="true">·</span>
+          <a href="https://www.linkedin.com/in/ayushbandopadhyay" target="_blank" rel="noreferrer">
+            LinkedIn
+          </a>
+          <span aria-hidden="true">·</span>
+          <a href="mailto:ayushbj1@gmail.com">Email</a>
+        </nav>
+      </header>
+
+      <section className={styles.projects} aria-labelledby="projects-heading">
+        <h2 id="projects-heading" className={styles.sectionTitle}>
+          Projects
+        </h2>
+
+        <ul className={styles.grid}>{PROJECTS.slice(0, 4).map(card)}</ul>
+
+        <article className={styles.featured} aria-labelledby="featured-title">
+          <div className={styles.featuredMedia}>
+            <Cover project={FEATURED} />
+          </div>
+          <div className={styles.featuredBody}>
+            <h3 id="featured-title" className={styles.featuredTitle}>
+              {FEATURED.title}
+            </h3>
+            <p className={styles.tagline}>{FEATURED.tagline}</p>
+            <ul className={styles.tech}>
+              {FEATURED.tech.map((tag) => (
+                <li key={tag}>{tag}</li>
+              ))}
+            </ul>
+            <div className={styles.featuredActions}>
+              <Link className={styles.primaryAction} to="/play">
+                Enter Experience
+              </Link>
+              <Link
+                className={`${styles.secondaryAction} ${styles.viewLink}`}
+                to={`/projects/${FEATURED.slug}`}
+              >
+                View Project
+              </Link>
+            </div>
+          </div>
+        </article>
+
+        <ul className={styles.grid}>{PROJECTS.slice(4).map(card)}</ul>
       </section>
 
       <footer className={styles.footer}>

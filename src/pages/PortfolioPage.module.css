@@ -77,6 +77,7 @@
 }
 
 .featured {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr;
   min-height: var(--project-card-min-height);
@@ -176,6 +177,7 @@
 }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -186,6 +188,34 @@
 
 .card:hover {
   border-color: var(--color-ink);
+}
+
+/* Compact cards: image on the left, so two rows fit on one screen */
+@media (min-width: 48rem) {
+  .card {
+    flex-direction: row;
+  }
+
+  .card .media {
+    flex: 0 0 42%;
+    aspect-ratio: auto;
+  }
+
+  .card .cover {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .card .tagline {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+
+  .card .cardBody {
+    padding: var(--space-sm) var(--space-md);
+  }
 }
 
 .media {
@@ -200,44 +230,6 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-}
-
-/* Detail page shows whole screenshots, letterboxed */
-.slide {
-  object-fit: contain;
-}
-
-.slideshow {
-  position: relative;
-  width: 100%;
-}
-
-.slideControls {
-  position: absolute;
-  right: var(--space-sm);
-  bottom: var(--space-sm);
-  display: flex;
-  gap: var(--space-xs);
-  align-items: center;
-  padding: var(--space-xs) var(--space-sm);
-  font-size: var(--text-label);
-  font-weight: 500;
-  color: var(--color-ink);
-  background: var(--color-paper);
-  border: 1px solid var(--color-ink);
-}
-
-.slideControls button {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  padding: 0 var(--space-xs);
-  cursor: pointer;
-}
-
-.slideControls button:focus-visible {
-  outline: 1px solid var(--color-ink);
 }
 
 .mediaPlaceholder {
@@ -319,4 +311,140 @@
 
 .footer a:hover {
   text-decoration: underline;
+}
+
+/* The whole card opens the project: View Project's hit area covers it; other links sit above */
+.viewLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.card a:not(.viewLink),
+.featured a:not(.viewLink) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Project detail: each section's media sits beside its text, alternating sides */
+.detailSection {
+  display: grid;
+  gap: var(--space-md);
+  align-items: start;
+  margin-top: var(--space-lg);
+}
+
+@media (min-width: 48rem) {
+  .detailSection {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .detailSection:nth-of-type(even) .detailMedia {
+    order: -1;
+  }
+}
+
+.detailText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.detailText ul {
+  padding-left: 1.2em;
+}
+
+.detailMedia {
+  display: flex;
+  gap: var(--space-sm);
+  justify-content: center;
+}
+
+.detailMedia > * {
+  min-width: 0;
+}
+
+/* A section with no media takes the full width */
+.detailSection > :only-child {
+  grid-column: 1 / -1;
+}
+
+.detailMedia img,
+.detailMedia video {
+  display: block;
+  max-width: 100%;
+  max-height: 34rem;
+  border: 1px solid var(--color-mist);
+}
+
+/* Full width with the poster's ratio, so playing doesn't resize the player */
+.detailMedia video {
+  width: 100%;
+  height: auto;
+}
+
+.detailMedia button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.detailMedia button:focus-visible {
+  outline: 1px solid var(--color-ink);
+  outline-offset: 4px;
+}
+
+.gallery {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+}
+
+.gallery figcaption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: min(22rem, 100%);
+  min-height: 4em; /* two-line captions don't move the arrows */
+  font-size: var(--text-label);
+  text-align: center;
+}
+
+.gallery figcaption span {
+  flex: 1;
+}
+
+.gallery figcaption small {
+  display: block;
+  opacity: 0.6;
+}
+
+.gallery figcaption button {
+  font: inherit;
+  font-size: var(--text-body);
+  color: var(--color-ink);
+  background: none;
+  border: 1px solid var(--color-mist);
+  padding: 0.2em 0.6em;
+  cursor: pointer;
+}
+
+.lightbox {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-out;
+}
+
+.lightbox::backdrop {
+  background: color-mix(in srgb, var(--color-ink) 80%, transparent);
+}
+
+.lightbox img {
+  display: block;
+  max-width: 92vw;
+  max-height: 92vh;
 }

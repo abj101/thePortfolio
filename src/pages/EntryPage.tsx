@@ -8,7 +8,7 @@ export function EntryPage() {
         <h1 className={styles.title}>My childhood through games</h1>
         <p className={styles.meta}>
           <span>Ayush Bandopadhyay</span>
-          <span>Gameplay Programmer</span>
+          <span>Software Engineer</span>
         </p>
       </div>
 
