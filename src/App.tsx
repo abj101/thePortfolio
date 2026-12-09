@@ -1,6 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
-import { EntryPage } from "./pages/EntryPage";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { PortfolioPage } from "./pages/PortfolioPage";
 import { ProjectPage } from "./pages/ProjectPage";
 
@@ -11,7 +10,7 @@ const PlayPage = lazy(() =>
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<EntryPage />} />
+      <Route path="/" element={<Navigate to="/portfolio" replace />} />
       <Route
         path="/play"
         element={
