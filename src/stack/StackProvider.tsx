@@ -4,7 +4,6 @@ import { EscapeHatch } from "./EscapeHatch";
 import { MEMORY_CONFIGS } from "./MEMORY_CONFIGS";
 import { PhaseVeil } from "./PhaseVeil";
 import { SceneJumpNav } from "./SceneJumpNav";
-import { SceneChrome } from "./SceneChrome";
 import { SoundToggle } from "./SoundToggle";
 import { TextMoment } from "./TextMoment";
 import { useStackStore } from "./store";
@@ -102,6 +101,7 @@ export function StackProvider() {
             text={config.text}
             delay={config.textDelay}
             holdDuration={config.textHold}
+            singleLine={config.id === "pokemon"}
           />
         ) : null}
         <PhaseVeil />
@@ -111,9 +111,6 @@ export function StackProvider() {
           onToggleSound={toggleSound}
         />
         {config ? <SceneJumpNav onComplete={advance} /> : null}
-        {config ? (
-          <SceneChrome key={currentIndex} config={config} />
-        ) : null}
       </div>
     </div>
   );

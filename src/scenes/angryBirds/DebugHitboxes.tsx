@@ -2,7 +2,6 @@ import {
   BIRD_RADIUS,
   GROUND_Y,
   LAUNCH_ORIGIN,
-  PIG_RADIUS,
   PLATFORM_H,
   PLATFORM_W,
   PLATFORM_X,
@@ -51,12 +50,17 @@ export function DebugHitboxes({ physics }: Props) {
             </mesh>
           );
         })}
-      {physics?.pig.alive && physics.pig.body ? (
-        <mesh position={[bodyPos(physics.pig.body).x, bodyPos(physics.pig.body).y, 0.5]}>
-          <ringGeometry args={[PIG_RADIUS - 0.015, PIG_RADIUS, 32]} />
-          <meshBasicMaterial color={colors.mist} depthTest={false} />
-        </mesh>
-      ) : null}
+      {physics?.pigs
+        .filter((p) => p.alive && p.body)
+        .map((pig, i) => {
+          const { x, y } = bodyPos(pig.body!);
+          return (
+            <mesh key={i} position={[x, y, 0.5]}>
+              <ringGeometry args={[pig.radius - 0.015, pig.radius, 32]} />
+              <meshBasicMaterial color={colors.mist} depthTest={false} />
+            </mesh>
+          );
+        })}
       {physics?.bird.body ? (
         <mesh position={[bodyPos(physics.bird.body).x, bodyPos(physics.bird.body).y, 0.5]}>
           <ringGeometry args={[BIRD_RADIUS - 0.015, BIRD_RADIUS, 32]} />

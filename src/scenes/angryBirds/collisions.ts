@@ -2,6 +2,7 @@ import Matter, { type Body, type Engine, type World } from "matter-js";
 import { BLOCK_BREAK_SPEED } from "./constants";
 import {
   applyBlockHit,
+  findPigByBody,
   killPig,
   type PhysicsWorld,
 } from "./physicsWorld";
@@ -108,9 +109,13 @@ function handleBodyPair(
   const labelA = bodyA.label ?? "";
   const labelB = bodyB.label ?? "";
 
-  if (pairHas(labelA, labelB, "bird", "pig") && pw.pig.alive) {
-    killPig(pw);
-    return true;
+  if (pairHas(labelA, labelB, "bird", "pig")) {
+    const pigBody = labelA === "pig" ? bodyA : bodyB;
+    const pig = findPigByBody(pw, pigBody);
+    if (pig) {
+      killPig(pw, pig);
+      return true;
+    }
   }
 
   let hit = false;
@@ -143,12 +148,14 @@ export function processImpacts(pw: PhysicsWorld, snap: VelocitySnapshot) {
   }
 
   const bird = pw.bird.body;
-  if (bird && pw.pig.alive && pw.pig.body) {
-    if (Query.collides(bird, [pw.pig.body]).length > 0) {
-      const key = pairKey(bird, pw.pig.body);
+  if (bird) {
+    for (const pig of pw.pigs) {
+      if (!pig.alive || !pig.body) continue;
+      if (Query.collides(bird, [pig.body]).length === 0) continue;
+      const key = pairKey(bird, pig.body);
       activeKeys.add(key);
       if (!pw.contactHandled.has(key)) {
-        killPig(pw);
+        killPig(pw, pig);
         pw.contactHandled.add(key);
       }
     }
@@ -195,8 +202,9 @@ function markBirdTrailContact(pw: PhysicsWorld) {
     }
   }
 
-  if (pw.pig.alive && pw.pig.body) {
-    if (Query.collides(bird, [pw.pig.body]).length > 0) {
+  for (const pig of pw.pigs) {
+    if (!pig.alive || !pig.body) continue;
+    if (Query.collides(bird, [pig.body]).length > 0) {
       pw.birdTrailStopped = true;
       return;
     }

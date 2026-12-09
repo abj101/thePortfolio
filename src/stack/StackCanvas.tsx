@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { ExperienceCanvas } from "../canvas/ExperienceCanvas";
-import { PLAYFIELD_CHROME_ID } from "../canvas/playfieldChrome";
+import { PLAYFIELD_BACKDROP_ID, PLAYFIELD_CHROME_ID } from "../canvas/playfieldChrome";
 import { usePrefersReducedMotion } from "./hooks/usePrefersReducedMotion";
 import { TEXT_FADE_MS } from "./TextMoment";
 import { useStackStore } from "./store";
@@ -45,7 +45,7 @@ export function StackCanvas({ children }: StackCanvasProps) {
     setAnim("hidden");
   }, [shouldHideCanvas]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!memoryVisible) {
       if (phase !== "COMPLETING") {
         return;
@@ -99,8 +99,9 @@ export function StackCanvas({ children }: StackCanvasProps) {
 
   return (
     <div className={wrapClass} onTransitionEnd={handleTransitionEnd}>
-      <div id={PLAYFIELD_CHROME_ID} className="playfield-chrome" aria-hidden />
+      <div id={PLAYFIELD_BACKDROP_ID} className="playfield-backdrop" aria-hidden />
       <ExperienceCanvas>{children}</ExperienceCanvas>
+      <div id={PLAYFIELD_CHROME_ID} className="playfield-chrome" aria-hidden />
     </div>
   );
 }

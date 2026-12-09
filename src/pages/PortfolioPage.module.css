@@ -195,6 +195,51 @@
   background: var(--color-mist);
 }
 
+.cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+/* Detail page shows whole screenshots, letterboxed */
+.slide {
+  object-fit: contain;
+}
+
+.slideshow {
+  position: relative;
+  width: 100%;
+}
+
+.slideControls {
+  position: absolute;
+  right: var(--space-sm);
+  bottom: var(--space-sm);
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: var(--text-label);
+  font-weight: 500;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  border: 1px solid var(--color-ink);
+}
+
+.slideControls button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0 var(--space-xs);
+  cursor: pointer;
+}
+
+.slideControls button:focus-visible {
+  outline: 1px solid var(--color-ink);
+}
+
 .mediaPlaceholder {
   font-size: var(--text-label);
   font-weight: 500;

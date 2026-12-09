@@ -2,8 +2,9 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { VscDebugRestart } from "react-icons/vsc";
 import type { Mesh, MeshBasicMaterial } from "three";
+import nokiaArt from "../assets/Nokia.svg?raw";
 import { PLAYFIELD_SCREEN_FRAME_ID } from "../canvas/playfieldChrome";
-import { usePlayfieldChromePortal } from "../canvas/PlayfieldChromePortal";
+import { usePlayfieldBackdropPortal, usePlayfieldChromePortal } from "../canvas/PlayfieldChromePortal";
 import { usePlayfieldCamera } from "../canvas/usePlayfieldCamera";
 import type { MemorySceneProps } from "../stack/types";
 import { colors, inkMuted } from "../theme/colors";
@@ -368,6 +369,27 @@ export default function Snake({
 
     syncMeshes();
   });
+
+  usePlayfieldBackdropPortal(
+    () => (
+      <div
+        className={styles.overlay}
+        style={{ opacity: displayed ? 1 : 0 }}
+      >
+        <div className={styles.shell}>
+          <div className={styles.phone}>
+            <div
+              className={styles.phoneArt}
+              aria-hidden="true"
+              dangerouslySetInnerHTML={{ __html: nokiaArt }}
+            />
+          </div>
+          <div className={styles.frameBacking} aria-hidden="true" />
+        </div>
+      </div>
+    ),
+    [displayed],
+  );
 
   usePlayfieldChromePortal(
     () => (

@@ -11,20 +11,57 @@
   position: relative;
   width: var(--memory-snake-shell);
   aspect-ratio: 1;
+  overflow: visible;
+}
+
+.phone {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  height: 165%;
+  aspect-ratio: 205 / 478;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.phoneArt {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.phoneArt svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.frameBacking {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--color-paper);
+  pointer-events: none;
 }
 
 .frame {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   border: 3px solid var(--color-ink);
   border-radius: 2px;
   box-shadow: inset 0 0 0 12px color-mix(in srgb, var(--color-paper) 45%, var(--color-mist));
+  background: transparent;
 }
 
 .restart {
   position: absolute;
   top: 50%;
   left: 50%;
+  z-index: 2;
   transform: translate(-50%, -50%);
   display: inline-flex;
   align-items: center;

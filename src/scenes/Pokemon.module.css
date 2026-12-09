@@ -91,7 +91,12 @@
   flex: 1;
   min-height: 0;
   --sprite-size: 72px;
+  --enemy-sprite-scale: 1.2;
+  --enemy-sprite-size: calc(var(--sprite-size) * var(--enemy-sprite-scale));
   --enemy-sprite-top: 18%;
+  /* Nudge larger Totodile left/down so it stays in the arena */
+  --enemy-sprite-shift-x: calc(var(--enemy-sprite-size) * 0.1);
+  --enemy-sprite-shift-y: calc(var(--enemy-sprite-size) * 0.06);
   /* Sheet frame feet offset (200px frames, see assets/*Sheet.png) */
   --enemy-feet-from-bottom: 23%;
   --player-feet-from-bottom: -4.5%;
@@ -99,7 +104,7 @@
 
 .infoBox {
   position: absolute;
-  width: calc(46% + 20px);
+  width: calc(43% + 14px);
   box-sizing: border-box;
 }
 
@@ -126,6 +131,15 @@
   box-sizing: border-box;
 }
 
+/* Slanted frame corners — extra inset on the outer edges */
+.infoBoxRival .infoBoxInner {
+  padding-left: 16px;
+}
+
+.infoBoxPlayer .infoBoxInner {
+  padding-right: 16px;
+}
+
 .infoBoxRival {
   top: 2px;
   left: 2px;
@@ -144,12 +158,27 @@
   margin-bottom: 2px;
 }
 
+.hpBlock {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: 70%;
+  margin-left: auto;
+}
+
+/* Press Start 2P sits high in the em box — match bar height for optical center */
 .hpLabel {
+  flex-shrink: 0;
   font-size: 5px;
+  line-height: 6px;
+  padding-top: 1px;
 }
 
 .hpTrack {
-  height: 4px;
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 6px;
   border: 1px solid var(--color-ink);
   background: var(--color-paper);
 }
@@ -179,8 +208,9 @@
 }
 
 .monSpotEnemy {
-  right: calc(8% - 4px);
-  top: var(--enemy-sprite-top);
+  width: var(--enemy-sprite-size);
+  right: calc(8% - 4px + var(--enemy-sprite-shift-x));
+  top: calc(var(--enemy-sprite-top) + var(--enemy-sprite-shift-y));
 }
 
 .monSpotPlayer {
@@ -236,7 +266,7 @@
   background-size: 100% 200%;
   background-position: center 0;
   image-rendering: pixelated;
-  transform: translateX(60px);
+  transform: translateX(calc(60px * var(--enemy-sprite-scale)));
 }
 
 /* Sheet: 200×200 frames, stacked; frame 2 (1-based) = attack */
@@ -375,6 +405,18 @@
   }
 }
 
+@keyframes lungeLeftEnemy {
+  0% {
+    transform: translateX(0);
+  }
+  45% {
+    transform: translateX(calc(-14px * var(--enemy-sprite-scale)));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
 @keyframes flash {
   0%,
   100% {
@@ -406,13 +448,32 @@
   }
 }
 
+@keyframes shakeEnemy {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(calc(-4px * var(--enemy-sprite-scale)));
+  }
+  40% {
+    transform: translateX(calc(4px * var(--enemy-sprite-scale)));
+  }
+  60% {
+    transform: translateX(calc(-4px * var(--enemy-sprite-scale)));
+  }
+  80% {
+    transform: translateX(calc(4px * var(--enemy-sprite-scale)));
+  }
+}
+
 @keyframes slideOffRight {
   0% {
     transform: translateX(0);
     opacity: 0.85;
   }
   100% {
-    transform: translateX(72px);
+    transform: translateX(calc(var(--sprite-size) * var(--enemy-sprite-scale)));
     opacity: 0;
   }
 }
@@ -436,12 +497,20 @@
   animation: lungeLeft 200ms ease-out forwards;
 }
 
+.spriteEnemy.lungeLeft {
+  animation: lungeLeftEnemy 200ms ease-out forwards;
+}
+
 .flash {
   animation: flash 300ms step-end forwards;
 }
 
 .shake {
   animation: shake 400ms ease-in-out forwards;
+}
+
+.spriteEnemy.shake {
+  animation: shakeEnemy 400ms ease-in-out forwards;
 }
 
 .slideOffRight {

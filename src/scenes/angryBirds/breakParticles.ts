@@ -5,6 +5,7 @@ import {
   PARTICLE_GRAVITY,
   PARTICLE_LIFE,
   PARTICLE_POOL_SIZE,
+  PIG_RADIUS,
 } from "./constants";
 import type { ParticleSlot } from "./types";
 
@@ -44,6 +45,26 @@ export function spawnBreakBurst(pool: ParticleSlot[], x: number, y: number) {
     slot.size = 0.08 + Math.random() * 0.1;
     slot.isTriangle = n % 2 === 1;
     slot.color = colors.ink;
+  }
+}
+
+export function spawnPigKillBurst(pool: ParticleSlot[], x: number, y: number) {
+  for (let n = 0; n < PARTICLE_BURST_COUNT; n++) {
+    const idx = pool.findIndex((s) => s.life <= 0);
+    if (idx < 0) break;
+    const slot = pool[idx];
+    const angle = (Math.PI * 2 * n) / PARTICLE_BURST_COUNT + (Math.random() - 0.5) * 0.5;
+    const speed = 2 + Math.random() * 2.5;
+    slot.x = x + (Math.random() - 0.5) * PIG_RADIUS * 0.6;
+    slot.y = y + (Math.random() - 0.5) * PIG_RADIUS * 0.6;
+    slot.vx = Math.cos(angle) * speed;
+    slot.vy = Math.sin(angle) * speed + 2 + Math.random() * 1.5;
+    slot.life = PARTICLE_LIFE;
+    slot.spin = (Math.random() - 0.5) * 10;
+    slot.rz = Math.random() * Math.PI;
+    slot.size = 0.07 + Math.random() * 0.09;
+    slot.isTriangle = n % 2 === 1;
+    slot.color = colors.mist;
   }
 }
 

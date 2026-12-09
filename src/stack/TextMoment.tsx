@@ -9,9 +9,15 @@ type TextMomentProps = {
   text: string;
   delay: number;
   holdDuration: number;
+  singleLine?: boolean;
 };
 
-export function TextMoment({ text, delay, holdDuration }: TextMomentProps) {
+export function TextMoment({
+  text,
+  delay,
+  holdDuration,
+  singleLine = false,
+}: TextMomentProps) {
   const phase = useStackStore((s) => s.phase);
   const memoryVisible = useStackStore((s) => s.memoryVisible);
   const sceneJumpKey = useStackStore((s) => s.sceneJumpKey);
@@ -114,7 +120,7 @@ export function TextMoment({ text, delay, holdDuration }: TextMomentProps) {
   return (
     <div className="stack-text-moment-wrap" aria-live="polite">
       <p
-        className={`text-moment${visible ? " visible" : ""}`}
+        className={`text-moment${singleLine ? " text-moment--single-line" : ""}${visible ? " visible" : ""}`}
         onTransitionEnd={handleTransitionEnd}
       >
         {text}

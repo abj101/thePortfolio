@@ -55,24 +55,28 @@ export function usePlayfieldCamera(
 
     cam.zoom = getZoomRef.current(playW, playH);
 
-    // Ancestor visibility:hidden zeros getBoundingClientRect — wait for layout.
+    const canvasRect = gl.domElement.getBoundingClientRect();
+    const canvasCx =
+      canvasRect.width > 0
+        ? canvasRect.left + canvasRect.width / 2
+        : canvasRect.left + size.width / 2;
+    const canvasCy =
+      canvasRect.height > 0
+        ? canvasRect.top + canvasRect.height / 2
+        : canvasRect.top + size.height / 2;
+
+    // Ancestor visibility:hidden zeros getBoundingClientRect — fall back to
+    // centered playfield until layout is measurable (e.g. canvas wrap reveal).
     if (frameRect.width > 0 && frameRect.height > 0) {
       const frameCx = frameRect.left + frameRect.width / 2;
       const frameCy = frameRect.top + frameRect.height / 2;
-      const canvasRect = gl.domElement.getBoundingClientRect();
-      const canvasCx =
-        canvasRect.width > 0
-          ? canvasRect.left + canvasRect.width / 2
-          : canvasRect.left + size.width / 2;
-      const canvasCy =
-        canvasRect.height > 0
-          ? canvasRect.top + canvasRect.height / 2
-          : canvasRect.top + size.height / 2;
       cam.position.set(
         (frameCx - canvasCx) / cam.zoom,
         -(frameCy - canvasCy) / cam.zoom,
         10,
       );
+    } else {
+      cam.position.set(0, 0, 10);
     }
 
     cam.updateProjectionMatrix();

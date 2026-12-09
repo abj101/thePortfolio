@@ -1,7 +1,14 @@
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import * as THREE from "three";
-import type { Mesh } from "three";
+import type { Group, Mesh } from "three";
 import phoneArt from "../assets/phone.svg";
 import { PLAYFIELD_SCREEN_FRAME_ID } from "../canvas/playfieldChrome";
 import { usePlayfieldChromePortal } from "../canvas/PlayfieldChromePortal";
@@ -11,7 +18,8 @@ import { colors } from "../theme/colors";
 import { BlockMeshes } from "./angryBirds/BlockMeshes";
 import { BreakParticleMeshes } from "./angryBirds/BreakParticleMeshes";
 import { DebugHitboxes } from "./angryBirds/DebugHitboxes";
-import { PigMesh } from "./angryBirds/PigMesh";
+import { PigMeshes } from "./angryBirds/PigMesh";
+import { ANGRY_BIRDS_LEVELS } from "./angryBirds/levels";
 import { SlingBands } from "./angryBirds/SlingBands";
 import { SlingLeftMesh } from "./angryBirds/SlingLeftMesh";
 import { SlingMesh } from "./angryBirds/SlingMesh";
@@ -41,7 +49,7 @@ import {
   RESERVE_QUEUE_SHIFT_DURATION_S,
   SETTLE_MS,
   STAR_REVEAL_INTERVAL,
-  VICTORY_STARS,
+  LEVEL_FADE_DURATION_S,
   TRAIL_COUNT,
   TRAIL_DOT_OPACITY,
   TRAIL_DOT_RADIUS,
@@ -67,6 +75,10 @@ import {
   type PhysicsWorld,
 } from "./angryBirds/physicsWorld";
 import { clampDrag } from "./angryBirds/playfield";
+import {
+  countDefeatedPigs,
+  starsForDefeatedPigs,
+} from "./angryBirds/scoring";
 import type { GameState, TrailSlot } from "./angryBirds/types";
 import styles from "./AngryBirds.module.css";
 
@@ -95,6 +107,11 @@ export default function AngryBirds({
   usePlayfieldCamera(displayed, getZoom, 0);
 
   const gameState = useRef<GameState>("AIMING");
+  const levelIndexRef = useRef(0);
+  const levelFadeRef = useRef(1);
+  const levelFadeRafRef = useRef(0);
+  const playfieldGroupRef = useRef<Group>(null);
+  const fadeVeilRef = useRef<Mesh>(null);
   const birdsRemaining = useRef(3);
   const doneRef = useRef(false);
   const settlingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -137,17 +154,64 @@ export default function AngryBirds({
 
   onCompleteRef.current = onComplete;
 
-  const rebuildPhysics = useCallback(() => {
+  const rebuildPhysics = useCallback((levelIdx = levelIndexRef.current) => {
     if (physicsRef.current) destroyPhysicsWorld(physicsRef.current);
     clearParticlePool(particlePool.current);
-    const pw = createPhysicsWorld(particlePool.current);
+    const pw = createPhysicsWorld(
+      particlePool.current,
+      ANGRY_BIRDS_LEVELS[levelIdx],
+    );
     physicsRef.current = pw;
     setPhysics(pw);
   }, []);
 
+  const applyPlayfieldFade = useCallback((multiplier: number) => {
+    const veil = fadeVeilRef.current;
+    if (!veil) return;
+    const overlay = 1 - multiplier;
+    const mat = veil.material as THREE.MeshBasicMaterial;
+    mat.transparent = overlay > 0;
+    mat.opacity = overlay;
+    veil.visible = overlay > 0.001;
+  }, []);
+
+  const cancelLevelFadeRaf = useCallback(() => {
+    if (levelFadeRafRef.current) {
+      cancelAnimationFrame(levelFadeRafRef.current);
+      levelFadeRafRef.current = 0;
+    }
+  }, []);
+
+  const runLevelFade = useCallback(
+    (from: number, to: number, onDone: () => void) => {
+      cancelLevelFadeRaf();
+      const durationMs = LEVEL_FADE_DURATION_S * 1000;
+      const start = performance.now();
+
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - start) / durationMs);
+        const multiplier = from + (to - from) * t;
+        levelFadeRef.current = multiplier;
+        applyPlayfieldFade(multiplier);
+        if (t < 1) {
+          levelFadeRafRef.current = requestAnimationFrame(tick);
+          return;
+        }
+        levelFadeRafRef.current = 0;
+        levelFadeRef.current = to;
+        applyPlayfieldFade(to);
+        onDone();
+      };
+
+      levelFadeRafRef.current = requestAnimationFrame(tick);
+    },
+    [applyPlayfieldFade, cancelLevelFadeRaf],
+  );
+
   const clearScheduledTimers = () => {
     for (const id of scheduledTimers.current) window.clearTimeout(id);
     scheduledTimers.current = [];
+    cancelLevelFadeRaf();
   };
 
   const schedule = (fn: () => void, ms: number) => {
@@ -285,12 +349,10 @@ export default function AngryBirds({
     }
   };
 
-  const resetGame = useCallback(() => {
+  const resetRound = useCallback(() => {
     clearSettlingTimer();
-    clearScheduledTimers();
     gameState.current = "AIMING";
     birdsRemaining.current = 3;
-    doneRef.current = false;
     scoringStarted.current = false;
     draggingRef.current = false;
     pullRef.current = [0, 0];
@@ -303,8 +365,34 @@ export default function AngryBirds({
     setAimInput(true);
     placeBirdAtLaunch();
     layoutReserveMeshes(2);
-    rebuildPhysics();
+    rebuildPhysics(levelIndexRef.current);
   }, [layoutReserveMeshes, rebuildPhysics]);
+
+  const resetGame = useCallback(() => {
+    clearScheduledTimers();
+    levelIndexRef.current = 0;
+    doneRef.current = false;
+    levelFadeRef.current = 1;
+    applyPlayfieldFade(1);
+    resetRound();
+  }, [resetRound, applyPlayfieldFade]);
+
+  const advanceToNextLevel = useCallback(() => {
+    levelIndexRef.current += 1;
+    resetRound();
+  }, [resetRound]);
+
+  const beginLevelTransition = useCallback(() => {
+    gameState.current = "LEVEL_FADE";
+    setAimInput(false);
+    runLevelFade(1, 0, () => {
+      advanceToNextLevel();
+      runLevelFade(0, 1, () => {
+        gameState.current = "AIMING";
+        setAimInput(true);
+      });
+    });
+  }, [advanceToNextLevel, runLevelFade]);
 
   const startScoring = useCallback(() => {
     if (scoringStarted.current) return;
@@ -322,20 +410,31 @@ export default function AngryBirds({
     setShowStars(true);
 
     const pw = physicsRef.current;
-    const earned = pw && allPigsDefeated(pw) ? VICTORY_STARS : 0;
+    const totalPigs = pw?.pigs.length ?? 0;
+    const defeated = pw ? countDefeatedPigs(pw.pigs) : 0;
+    const earned = starsForDefeatedPigs(defeated, totalPigs);
     for (let i = 0; i < earned; i++) {
       schedule(() => setStarsRevealed(i + 1), i * STAR_REVEAL_INTERVAL);
     }
+    const afterStarsMs = earned * STAR_REVEAL_INTERVAL + COMPLETE_DELAY;
+    const isLastLevel =
+      levelIndexRef.current >= ANGRY_BIRDS_LEVELS.length - 1;
     schedule(
       () => {
         if (doneRef.current) return;
+        if (!isLastLevel) {
+          setShowStars(false);
+          setStarsRevealed(0);
+          beginLevelTransition();
+          return;
+        }
         doneRef.current = true;
         gameState.current = "DONE";
         onCompleteRef.current();
       },
-      earned * STAR_REVEAL_INTERVAL + COMPLETE_DELAY,
+      afterStarsMs,
     );
-  }, [layoutReserveMeshes]);
+  }, [layoutReserveMeshes, beginLevelTransition]);
 
   const afterSettle = useCallback(() => {
     birdsRemaining.current -= 1;
@@ -453,15 +552,38 @@ export default function AngryBirds({
     };
   }, []);
 
+  useLayoutEffect(() => {
+    if (!displayed) return;
+    applyPlayfieldFade(levelFadeRef.current);
+    const id = requestAnimationFrame(() =>
+      applyPlayfieldFade(levelFadeRef.current),
+    );
+    return () => cancelAnimationFrame(id);
+  }, [displayed, physics, applyPlayfieldFade]);
+
   useFrame((_, delta) => {
-    if (paused || completing || !displayed) return;
+    const fading = gameState.current === "LEVEL_FADE";
+    if (!fading && (paused || completing || !displayed)) return;
 
     tickBreakParticles(particlePool.current, delta);
-    tickTrailFade(delta);
+    if (!fading) tickTrailFade(delta);
+    if (fading) return;
 
     const birdMesh = birdMeshRef.current;
     const state = gameState.current;
     const pw = physicsRef.current;
+
+    const stepPlayfield =
+      pw &&
+      (state === "FLYING" ||
+        state === "SETTLING" ||
+        state === "AIMING" ||
+        state === "HOPPING" ||
+        state === "SCORING");
+
+    if (stepPlayfield) {
+      stepPhysics(pw, delta);
+    }
 
     if (state === "AIMING" && birdMesh) {
       const [dx, dy] = pullRef.current;
@@ -508,14 +630,7 @@ export default function AngryBirds({
       return;
     }
 
-    if (state === "SETTLING") {
-      if (pw) stepPhysics(pw, delta);
-      return;
-    }
-
     if (state !== "FLYING" || !pw) return;
-
-    stepPhysics(pw, delta);
 
     const pos = birdPos(pw);
     if (birdMesh && pos) {
@@ -538,7 +653,12 @@ export default function AngryBirds({
   });
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
-    if (paused || completing || !displayed || gameState.current !== "AIMING") {
+    if (
+      paused ||
+      completing ||
+      !displayed ||
+      gameState.current !== "AIMING"
+    ) {
       return;
     }
     e.stopPropagation();
@@ -590,7 +710,7 @@ export default function AngryBirds({
 
   return (
     <>
-      <group visible={displayed}>
+      <group ref={playfieldGroupRef} visible={displayed}>
         <mesh position={[0, GROUND_Y, Z.ground]}>
           <planeGeometry args={[WORLD_W, GROUND_HALF_H * 2]} />
           <meshBasicMaterial color={colors.ink} transparent opacity={0.4} />
@@ -638,7 +758,7 @@ export default function AngryBirds({
         </mesh>
 
         {physics ? <BlockMeshes blocks={physics.blocks} /> : null}
-        {physics ? <PigMesh pig={physics.pig} /> : null}
+        {physics ? <PigMeshes pigs={physics.pigs} /> : null}
 
         <BreakParticleMeshes poolRef={particlePool} />
 
@@ -654,6 +774,20 @@ export default function AngryBirds({
             <meshBasicMaterial color={colors.ink} transparent opacity={0} />
           </mesh>
         ))}
+
+        <mesh
+          ref={fadeVeilRef}
+          position={[0, 0, Z.fadeVeil]}
+          visible={false}
+        >
+          <planeGeometry args={[WORLD_W, WORLD_H]} />
+          <meshBasicMaterial
+            color={colors.paper}
+            transparent
+            opacity={0}
+            depthWrite={false}
+          />
+        </mesh>
 
         <mesh
           ref={hitMeshRef}

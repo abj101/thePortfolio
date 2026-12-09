@@ -1,5 +1,5 @@
-import Matter, { type Engine, type World } from "matter-js";
-import { spawnBreakBurst } from "./breakParticles";
+import Matter, { type Body, type Engine, type World } from "matter-js";
+import { spawnBreakBurst, spawnPigKillBurst } from "./breakParticles";
 import {
   processImpacts,
   registerCollisions,
@@ -37,26 +37,30 @@ import {
   PLATFORM_W,
   PLATFORM_X,
   PLATFORM_Y,
+  DYNAMIC_BODY_SLOP,
+  PLAYFIELD_BOUND_INSET,
   PLAYFIELD_HALF_H,
   PLAYFIELD_HALF_W,
+  PLAYFIELD_WALL_THICKNESS,
   REST_SPEED,
+  WALL_RESTITUTION,
   BLOCK_BREAK_SPEED,
   SURFACE_FRICTION,
   SURFACE_RESTITUTION,
   TOWER_SETTLE_STEPS,
   WORLD_W,
 } from "./constants";
-import { bodyPos, toMatterVelocity, toMatterY } from "./coords";
-import { TOWER_LEVEL } from "./levelTower";
+import { bodyPos, fromMatterY, toMatterVelocity, toMatterY } from "./coords";
+import { ANGRY_BIRDS_LEVELS } from "./levels";
 import type { BirdState, LevelDef, ParticleSlot, PigState, RuntimeBlock } from "./types";
 
-const { Engine: MEngine, World: MWorld, Bodies, Composite } = Matter;
+const { Engine: MEngine, World: MWorld, Bodies, Body: MBody, Composite } = Matter;
 
 export type PhysicsWorld = {
   engine: Engine;
   world: World;
   blocks: RuntimeBlock[];
-  pig: PigState;
+  pigs: PigState[];
   bird: BirdState;
   particlePool: ParticleSlot[];
   accumulatorMs: number;
@@ -70,13 +74,88 @@ export type PhysicsWorld = {
 const MATTER_STEP_MS = PHYSICS_STEP_MS * PHYSICS_TIME_SCALE;
 
 function staticSurfaceOptions(label: string) {
+  const isWall = label.startsWith("wall-");
   return {
     isStatic: true,
     label,
     friction: SURFACE_FRICTION,
     frictionStatic: SURFACE_FRICTION,
-    restitution: SURFACE_RESTITUTION,
+    restitution: isWall ? WALL_RESTITUTION : SURFACE_RESTITUTION,
   };
+}
+
+function dynamicBodyOptions(extra: Matter.IChamferableBodyDefinition) {
+  return { slop: DYNAMIC_BODY_SLOP, ...extra };
+}
+
+type VertexExtents = {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+};
+
+function vertexExtents(body: Body): VertexExtents {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const v of body.vertices) {
+    const x = v.x;
+    const y = fromMatterY(v.y);
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  return { minX, maxX, minY, maxY };
+}
+
+function dampOutboundVelocity(body: Body, dx: number, dyThree: number) {
+  let { x: vx, y: vy } = body.velocity;
+  if (dx > 0) vx = Math.max(0, vx) * 0.2;
+  else if (dx < 0) vx = Math.min(0, vx) * 0.2;
+  if (dyThree > 0) vy = Math.min(0, vy) * 0.2;
+  else if (dyThree < 0) vy = Math.max(0, vy) * 0.2;
+  MBody.setVelocity(body, { x: vx, y: vy });
+  if (dx !== 0 || dyThree !== 0) {
+    MBody.setAngularVelocity(body, body.angularVelocity * 0.45);
+  }
+}
+
+function enforceBodyPlayfieldBounds(body: Body) {
+  const { minX, maxX, minY, maxY } = vertexExtents(body);
+  const inset = PLAYFIELD_BOUND_INSET;
+  const minXBound = -PLAYFIELD_HALF_W + inset;
+  const maxXBound = PLAYFIELD_HALF_W - inset;
+  const minYBound = GROUND_TOP - inset;
+  const maxYBound = PLAYFIELD_HALF_H - inset;
+
+  let dx = 0;
+  if (minX < minXBound) dx = minXBound - minX;
+  else if (maxX > maxXBound) dx = maxXBound - maxX;
+
+  let dyThree = 0;
+  if (minY < minYBound) dyThree = minYBound - minY;
+  else if (maxY > maxYBound) dyThree = maxYBound - maxY;
+
+  if (dx === 0 && dyThree === 0) return;
+
+  MBody.setPosition(body, {
+    x: body.position.x + dx,
+    y: body.position.y - dyThree,
+  });
+  dampOutboundVelocity(body, dx, dyThree);
+}
+
+function enforcePlayfieldBounds(pw: PhysicsWorld) {
+  for (const block of pw.blocks) {
+    if (block.alive) enforceBodyPlayfieldBounds(block.body);
+  }
+  for (const pig of pw.pigs) {
+    if (pig.alive && pig.body) enforceBodyPlayfieldBounds(pig.body);
+  }
+  if (pw.bird.body) enforceBodyPlayfieldBounds(pw.bird.body);
 }
 
 function stepEngine(engine: Engine, steps = 1) {
@@ -90,7 +169,7 @@ function settleTower(engine: Engine) {
 }
 
 function addPlayfieldBounds(world: World) {
-  const wallT = 0.5;
+  const wallT = PLAYFIELD_WALL_THICKNESS;
   const wallH = PLAYFIELD_HALF_H * 2 + 2;
   const wallW = PLAYFIELD_HALF_W * 2 + 2;
 
@@ -121,7 +200,7 @@ function addPlayfieldBounds(world: World) {
 
 export function createPhysicsWorld(
   particlePool: ParticleSlot[],
-  level: LevelDef = TOWER_LEVEL,
+  level: LevelDef = ANGRY_BIRDS_LEVELS[0],
 ): PhysicsWorld {
   const engine = MEngine.create({
     gravity: { x: 0, y: MATTER_GRAVITY_Y },
@@ -157,36 +236,48 @@ export function createPhysicsWorld(
   addPlayfieldBounds(world);
 
   const blocks: RuntimeBlock[] = level.blocks.map((def) => {
-    const body = Bodies.rectangle(def.x, toMatterY(def.y), def.w, def.h, {
-      density: BLOCK_DENSITY,
-      friction: BLOCK_FRICTION,
-      restitution: BLOCK_RESTITUTION_MATTER,
-      label: `block:${def.id}`,
-    });
+    const body = Bodies.rectangle(
+      def.x,
+      toMatterY(def.y),
+      def.w,
+      def.h,
+      dynamicBodyOptions({
+        density: BLOCK_DENSITY,
+        friction: BLOCK_FRICTION,
+        restitution: BLOCK_RESTITUTION_MATTER,
+        label: `block:${def.id}`,
+      }),
+    );
     Composite.add(world, body);
     return { def, body, alive: true };
   });
 
-  const pigBody = Bodies.circle(level.pig.x, toMatterY(level.pig.y), PIG_RADIUS, {
-    density: PIG_DENSITY,
-    friction: PIG_FRICTION,
-    restitution: PIG_RESTITUTION,
-    label: "pig",
+  const pigs: PigState[] = level.pigs.map((def) => {
+    const radius = def.r ?? PIG_RADIUS;
+    const pigBody = Bodies.circle(
+      def.x,
+      toMatterY(def.y),
+      radius,
+      dynamicBodyOptions({
+        density: PIG_DENSITY,
+        friction: PIG_FRICTION,
+        restitution: PIG_RESTITUTION,
+        label: "pig",
+      }),
+    );
+    Composite.add(world, pigBody);
+    return {
+      alive: true,
+      body: pigBody,
+      radius,
+    };
   });
-  Composite.add(world, pigBody);
-
-  const pig: PigState = {
-    alive: true,
-    body: pigBody,
-    deathX: level.pig.x,
-    deathY: level.pig.y,
-  };
 
   const pw: PhysicsWorld = {
     engine,
     world,
     blocks,
-    pig,
+    pigs,
     bird: { body: null },
     particlePool,
     accumulatorMs: 0,
@@ -217,14 +308,14 @@ export function launchBird(pw: PhysicsWorld, vx: number, vy: number) {
     LAUNCH_ORIGIN[0],
     toMatterY(LAUNCH_ORIGIN[1]),
     BIRD_RADIUS,
-    {
+    dynamicBodyOptions({
       density: BIRD_DENSITY,
       friction: BIRD_FRICTION,
       frictionStatic: BIRD_FRICTION,
       frictionAir: BIRD_FRICTION_AIR,
       restitution: BIRD_RESTITUTION,
       label: "bird",
-    },
+    }),
   );
   Matter.Body.setVelocity(
     body,
@@ -313,24 +404,29 @@ export function destroyBlock(
   spawnBreakBurst(pw.particlePool, pos.x, pos.y);
 }
 
-export function killPig(pw: PhysicsWorld) {
-  if (!pw.pig.alive || !pw.pig.body) return;
-  const pos = bodyPos(pw.pig.body);
-  pw.pig.deathX = pos.x;
-  pw.pig.deathY = pos.y;
-  pw.pig.alive = false;
-  Composite.remove(pw.world, pw.pig.body);
-  pw.pig.body = null;
+export function findPigByBody(pw: PhysicsWorld, body: Body): PigState | undefined {
+  return pw.pigs.find((p) => p.alive && p.body === body);
+}
+
+export function killPig(pw: PhysicsWorld, pig: PigState) {
+  if (!pig.alive || !pig.body) return;
+  const pos = bodyPos(pig.body);
+  pig.alive = false;
+  Composite.remove(pw.world, pig.body);
+  pig.body = null;
+  spawnPigKillBurst(pw.particlePool, pos.x, pos.y);
 }
 
 export function allPigsDefeated(pw: PhysicsWorld): boolean {
-  return !pw.pig.alive;
+  return pw.pigs.every((p) => !p.alive);
 }
 
 export function tickPigFallDefeat(pw: PhysicsWorld) {
-  if (!pw.pig.alive || !pw.pig.body) return;
-  const { y } = bodyPos(pw.pig.body);
-  if (y <= PIG_DEFEAT_Y) killPig(pw);
+  for (const pig of pw.pigs) {
+    if (!pig.alive || !pig.body) continue;
+    const { y } = bodyPos(pig.body);
+    if (y <= PIG_DEFEAT_Y) killPig(pw, pig);
+  }
 }
 
 export function stepPhysics(pw: PhysicsWorld, delta: number) {
@@ -350,6 +446,7 @@ export function stepPhysics(pw: PhysicsWorld, delta: number) {
     const snap = snapshotVelocities(pw.world);
     stepEngine(pw.engine, 1);
     processImpacts(pw, snap);
+    enforcePlayfieldBounds(pw);
     pw.accumulatorMs -= PHYSICS_STEP_MS;
     steps++;
   }
@@ -357,7 +454,3 @@ export function stepPhysics(pw: PhysicsWorld, delta: number) {
   tickPigFallDefeat(pw);
 }
 
-export function pigPosition(pw: PhysicsWorld): { x: number; y: number } | null {
-  if (!pw.pig.alive || !pw.pig.body) return null;
-  return bodyPos(pw.pig.body);
-}

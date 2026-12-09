@@ -1,13 +1,5 @@
 import type { Body } from "matter-js";
 
-export type GameState =
-  | "AIMING"
-  | "FLYING"
-  | "SETTLING"
-  | "HOPPING"
-  | "SCORING"
-  | "DONE";
-
 export type BlockDef = {
   id: string;
   x: number;
@@ -16,10 +8,21 @@ export type BlockDef = {
   h: number;
 };
 
+export type PigDef = { x: number; y: number; r?: number };
+
 export type LevelDef = {
   blocks: BlockDef[];
-  pig: { x: number; y: number };
+  pigs: PigDef[];
 };
+
+export type GameState =
+  | "AIMING"
+  | "FLYING"
+  | "SETTLING"
+  | "HOPPING"
+  | "SCORING"
+  | "LEVEL_FADE"
+  | "DONE";
 
 export type RuntimeBlock = {
   def: BlockDef;
@@ -30,8 +33,7 @@ export type RuntimeBlock = {
 export type PigState = {
   alive: boolean;
   body: Body | null;
-  deathX: number;
-  deathY: number;
+  radius: number;
 };
 
 export type BirdState = {

@@ -66,6 +66,7 @@ export const RESERVE_QUEUE_SHIFT_DURATION_S = 0.5;
 export const STAR_REVEAL_INTERVAL = 400;
 export const VICTORY_STARS = 3;
 export const COMPLETE_DELAY = 1800;
+export const LEVEL_FADE_DURATION_S = 0.85;
 export const PIG_DEFEAT_Y = GROUND_TOP;
 export const SETTLE_MS = 700;
 export const TRAIL_SPAWN_INTERVAL = 0.03375;
@@ -86,6 +87,11 @@ export const PLAYFIELD_HALF_H = WORLD_H / 2;
 export const PLAYFIELD_MIN_X = -PLAYFIELD_HALF_W + BIRD_RADIUS;
 export const PLAYFIELD_MAX_X = PLAYFIELD_HALF_W - BIRD_RADIUS;
 export const PLAYFIELD_MAX_Y = PLAYFIELD_HALF_H - BIRD_RADIUS;
+/** Keep dynamic hulls inside the visible playfield (rotated block corners). */
+export const PLAYFIELD_BOUND_INSET = 0.04;
+export const PLAYFIELD_WALL_THICKNESS = 1;
+export const WALL_RESTITUTION = 0.15;
+export const DYNAMIC_BODY_SLOP = 0.01;
 
 export const BLOCK_BREAK_SPEED = 0.35;
 export const MATTER_GRAVITY_Y = 0.14;
@@ -128,5 +134,6 @@ export const Z = {
   slingBandLeft: 0.052, // in front of bird
   actors: 0.05,
   particles: 0.06,
+  fadeVeil: 0.11,
   aimHit: 0.12,
 } as const;

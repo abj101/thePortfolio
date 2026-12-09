@@ -1,4 +1,4 @@
-# My Life Through Games
+# My childhood through games
 
 Playable memory portfolio for Ayush Bandopadhyay — gameplay programmer.
 
@@ -29,6 +29,3 @@ npm run preview
 ```
 
 Deploy `dist/` to Vercel or GitHub Pages.
-
-External Assets:
-https://monopixelart.itch.io/character-pack

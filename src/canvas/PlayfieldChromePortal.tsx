@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { PLAYFIELD_CHROME_ID } from "./playfieldChrome";
+import {
+  PLAYFIELD_BACKDROP_ID,
+  PLAYFIELD_CHROME_ID,
+} from "./playfieldChrome";
 
-/**
- * Mounts DOM playfield overlays outside the R3F reconciler (via createRoot).
- * Cannot render DOM with createPortal as a Canvas child — R3F ignores it.
- */
-export function usePlayfieldChromePortal(
+function usePlayfieldPortal(
+  targetId: string,
   renderOverlay: () => ReactNode,
   deps: React.DependencyList,
 ) {
@@ -15,7 +15,7 @@ export function usePlayfieldChromePortal(
   renderRef.current = renderOverlay;
 
   useLayoutEffect(() => {
-    const target = document.getElementById(PLAYFIELD_CHROME_ID);
+    const target = document.getElementById(targetId);
     if (!target) return;
 
     const host = document.createElement("div");
@@ -30,10 +30,29 @@ export function usePlayfieldChromePortal(
       host.remove();
       rootRef.current = null;
     };
-  }, []);
+  }, [targetId]);
 
   useLayoutEffect(() => {
     rootRef.current?.render(renderRef.current());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
+}
+
+/**
+ * Mounts DOM playfield overlays outside the R3F reconciler (via createRoot).
+ * Cannot render DOM with createPortal as a Canvas child — R3F ignores it.
+ */
+export function usePlayfieldChromePortal(
+  renderOverlay: () => ReactNode,
+  deps: React.DependencyList,
+) {
+  usePlayfieldPortal(PLAYFIELD_CHROME_ID, renderOverlay, deps);
+}
+
+/** Mounts decorative art behind the canvas (between backdrop and game). */
+export function usePlayfieldBackdropPortal(
+  renderOverlay: () => ReactNode,
+  deps: React.DependencyList,
+) {
+  usePlayfieldPortal(PLAYFIELD_BACKDROP_ID, renderOverlay, deps);
 }

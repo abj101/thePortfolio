@@ -159,9 +159,18 @@ function HpBar({ hp, max }: { hp: number; max: number }) {
   );
 }
 
+function HpSection({ hp, max }: { hp: number; max: number }) {
+  return (
+    <div className={styles.hpBlock}>
+      <div className={styles.hpLabel}>HP</div>
+      <HpBar hp={hp} max={max} />
+    </div>
+  );
+}
+
 const INFO_BOX_PATH = {
-  rival: "M8 0 H100 L92 36 H0 Z",
-  player: "M0 0 H92 L100 36 H8 Z",
+  rival: "M8 0 H100 L92 38 H0 Z",
+  player: "M0 0 H92 L100 38 H8 Z",
 } as const;
 
 function BattleInfoBox({
@@ -177,7 +186,7 @@ function BattleInfoBox({
     <div className={className}>
       <svg
         className={styles.infoBoxFrame}
-        viewBox="0 0 100 36"
+        viewBox="0 0 100 38"
         preserveAspectRatio="none"
         aria-hidden
       >
@@ -627,8 +636,7 @@ function PokemonBattle({
                     <span>{ENEMY_SPECIES}</span>
                     <span>Lv5</span>
                   </div>
-                  <div className={styles.hpLabel}>HP</div>
-                  <HpBar hp={enemyHp} max={ENEMY_MAX_HP} />
+                  <HpSection hp={enemyHp} max={ENEMY_MAX_HP} />
                 </BattleInfoBox>
 
                 <BattleInfoBox
@@ -639,8 +647,7 @@ function PokemonBattle({
                     <span>{PLAYER_SPECIES}</span>
                     <span>Lv5</span>
                   </div>
-                  <div className={styles.hpLabel}>HP</div>
-                  <HpBar hp={playerHp} max={PLAYER_MAX_HP} />
+                  <HpSection hp={playerHp} max={PLAYER_MAX_HP} />
                 </BattleInfoBox>
 
                 <div className={`${styles.monSpot} ${styles.monSpotEnemy}`}>

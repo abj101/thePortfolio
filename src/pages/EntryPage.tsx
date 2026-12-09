@@ -5,7 +5,7 @@ export function EntryPage() {
   return (
     <main className={styles.page}>
       <div className={styles.intro}>
-        <h1 className={styles.title}>My life through games</h1>
+        <h1 className={styles.title}>My childhood through games</h1>
         <p className={styles.meta}>
           <span>Ayush Bandopadhyay</span>
           <span>Gameplay Programmer</span>
