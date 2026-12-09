@@ -4,7 +4,7 @@ import { findProject, type Project, type Section } from "../data/projects";
 import styles from "./PortfolioPage.module.css";
 
 export function Cover({ project }: { project: Project }) {
-  const cover = project.images?.[0];
+  const cover = project.thumb ?? project.images?.[0];
   return cover ? (
     <img className={styles.cover} src={cover} alt={`${project.title} cover`} />
   ) : (

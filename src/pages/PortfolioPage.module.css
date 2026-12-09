@@ -196,14 +196,21 @@
     flex-direction: row;
   }
 
+  /* Card images are 4:3; the body is about as tall, so little gets cropped */
   .card .media {
-    flex: 0 0 42%;
-    aspect-ratio: auto;
+    flex: 0 0 45%;
+    aspect-ratio: 4 / 3;
   }
 
   .card .cover {
     height: 100%;
     aspect-ratio: auto;
+  }
+
+  /* Diagrams are never cropped */
+  .card .cover[src$=".svg"] {
+    object-fit: contain;
+    background: var(--color-paper);
   }
 
   .card .tagline {
