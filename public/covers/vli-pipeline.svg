@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" font-family="DM Sans, system-ui, sans-serif" role="img" aria-labelledby="t">
+  <title id="t">VLI's pipeline, all on your computer: a wake word starts listening, Whisper turns speech into text, a known phrase runs instantly or a small LLM picks the action, the action runs, and a voice confirms it</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3b3630"/></marker>
+  </defs>
+  <rect width="640" height="360" fill="#f4f2ec"/>
+  <rect x="112" y="30" width="512" height="306" rx="10" fill="none" stroke="#3b3630" stroke-opacity="0.45" stroke-dasharray="5 5"/>
+  <text x="128" y="326" fill="#3b3630" fill-opacity="0.65" font-size="12">Runs on your computer. No audio leaves it.</text>
+  <g fill="none" stroke="#3b3630" stroke-width="1.5">
+    <rect x="130" y="60" width="140" height="84"/>
+    <rect x="302" y="60" width="140" height="84"/>
+    <rect x="474" y="60" width="140" height="84" stroke-width="2.5"/>
+    <rect x="474" y="208" width="140" height="84"/>
+    <rect x="302" y="208" width="140" height="84"/>
+  </g>
+  <g fill="none" stroke="#3b3630" stroke-width="1.5" marker-end="url(#a)">
+    <path d="M70 102H128"/>
+    <path d="M270 102H300"/>
+    <path d="M442 102H472"/>
+    <path d="M544 144V206"/>
+    <path d="M474 250H444"/>
+    <path d="M302 250H72"/>
+  </g>
+  <g fill="#3b3630" font-size="15" font-weight="600" text-anchor="middle">
+    <text x="40" y="97">You</text>
+    <text x="40" y="114">speak</text>
+    <text x="200" y="88">Wake word</text>
+    <text x="372" y="88">Transcribe</text>
+    <text x="544" y="88">Understand</text>
+    <text x="544" y="236">Act</text>
+    <text x="372" y="236">Reply</text>
+    <text x="40" y="245">Task</text>
+    <text x="40" y="262">done</text>
+  </g>
+  <g fill="#3b3630" fill-opacity="0.75" font-size="12" text-anchor="middle">
+    <text x="200" y="108">listens for your phrase</text>
+    <text x="200" y="124">custom-trained model</text>
+    <text x="372" y="108">speech to text</text>
+    <text x="372" y="124">Whisper, on device</text>
+    <text x="544" y="108">known phrase: instant</text>
+    <text x="544" y="124">else a small LLM picks</text>
+    <text x="544" y="256">open apps, place</text>
+    <text x="544" y="272">windows, run scripts</text>
+    <text x="372" y="256">a short spoken</text>
+    <text x="372" y="272">confirmation (Piper)</text>
+  </g>
+</svg>

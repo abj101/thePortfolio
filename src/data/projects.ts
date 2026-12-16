@@ -54,10 +54,52 @@ export const FEATURED: Project = {
 
 export const PROJECTS: readonly Project[] = [
   {
+    slug: "second-hand",
+    title: "Second Hand",
+    tagline: "An AI agent that plays games it has never seen, using only what's on screen.",
+    tech: ["Python", "Vision-language models", "PyBoy", "pytest"],
+    status: "In Development",
+    role: "Personal project",
+    repoUrl: "https://github.com/abj101/Second-Hand",
+    sections: [
+      {
+        heading: "What it is",
+        body: "Second Hand plays a video game the way a person would. It sees the screen and presses buttons, and that's all. It isn't trained on the game and can't read the game's memory, so it has to work out as it goes what it can do, where things are and what its actions cause. I'm testing it on Pokémon Red from a new save, and I care more about whether it understands the game than whether it wins.",
+        media: [C + "second-hand-viewer.jpg"],
+      },
+      {
+        heading: "How it works",
+        body: "Each step runs the same loop. AI models look at the screen and suggest what to do. Ordinary code handles remembering, acting and checking, and nothing is saved as a fact until the game confirms it.",
+        bullets: [
+          "Perceive. A vision model reads the text on screen and lists what can be done right now, like walking to a door or talking to someone",
+          "Remember. A world model stores places, characters and what leads where. Each fact keeps its evidence and a confidence score",
+          "Choose and predict. It picks one action and says what it expects, for example \"the screen changes to a new area\"",
+          "Act and check. Simple routines turn the choice into button presses, then the prediction is compared with what happened",
+          "Learn. Predictions that keep coming true become shortcuts that run without calling the AI",
+        ],
+        media: [C + "second-hand-loop.svg"],
+      },
+      {
+        heading: "What I built",
+        body: "Over more than 450 commits I wrote the design spec, the agent, and the tools to test it and watch it run.",
+        bullets: [
+          "The agent itself: screen capture, perception, the world model, button-press skills and the prediction check (Python, with the PyBoy emulator)",
+          "Zooming in on a target before acting cut the average aiming error from 1.2% to 0.5% of the screen width",
+          "A live viewer that shows each frame, the decision and the buttons pressed during a run",
+          "Over 900 automated tests that run on Linux and Windows on every change. I got the full run down from 6.5 minutes to 40 seconds",
+          "Scripts that grade each run against the game's real memory, which the agent itself never reads",
+        ],
+        media: [C + "second-hand-tools.svg"],
+      },
+    ],
+    images: [C + "second-hand-viewer.jpg"],
+    thumb: C + "second-hand-thumb.jpg",
+  },
+  {
     slug: "ward",
     title: "Ward",
     tagline:
-      "An iPhone app for following pro League of Legends games live, with details the official data doesn't include.",
+      "Live pro League of Legends on iPhone, with computer vision reading what the official data leaves out.",
     tech: ["Rust", "Swift / SwiftUI", "Python", "OpenCV", "Docker"],
     status: "In Development",
     role: "Personal project",
@@ -100,7 +142,7 @@ export const PROJECTS: readonly Project[] = [
       },
     ],
     images: [
-      C + "ward-thumb.jpg",
+      C + "ward-cover.jpg",
       C + "ward-league.jpg",
       C + "ward-player.jpg",
       C + "ward-runes.jpg",
@@ -109,45 +151,84 @@ export const PROJECTS: readonly Project[] = [
     trailer: { src: C + "ward-tour.mp4", poster: C + "ward-tour.jpg" },
   },
   {
-    slug: "second-hand",
-    title: "Second Hand",
-    tagline: "An AI agent that plays games it has never seen, using only what's on screen.",
-    tech: ["Python", "Vision-language models", "PyBoy", "pytest"],
+    slug: "scratchpad",
+    title: "Scratchpad",
+    tagline:
+      "A Mac notes app that turns the trackpad into a pen, with a model I trained to read handwritten math.",
+    tech: ["Swift", "PyTorch", "Core ML", "AppKit"],
     status: "In Development",
-    role: "Personal project",
-    repoUrl: "https://github.com/abj101/Second-Hand",
+    role: "Personal project (open source)",
+    repoUrl: "https://github.com/abj101/Scratchpad",
+    summary:
+      "Scratchpad lets you write on your Mac's trackpad as if it were a drawing tablet, mixing handwriting, sketches and typed text in one note. Handwriting becomes searchable and can be turned into text, and handwritten math becomes an editable equation. Everything runs on the Mac: no account, no server, no network calls.",
+    highlights: [
+      "Trained a 64-class handwritten-symbol classifier in PyTorch and shipped it on-device with Core ML. It gets 94.3% accuracy on single symbols",
+      "A math reader that splits strokes into symbols, classifies each one, then uses a small language model over math tokens to pick the most likely reading of the line",
+      "Trackpad touches are smoothed into ink in real time (One Euro filter), so writing with a finger feels steady",
+      "A Swift package for the editor with headless unit and integration tests in CI",
+    ],
+  },
+  {
+    slug: "verity",
+    title: "Verity",
+    tagline:
+      "Listens to a live conversation and fact-checks claims as they're said, with sources. Built at CruzHacks 2025.",
+    tech: ["Python", "Gemini", "LangChain", "Ollama", "Next.js"],
+    status: "Complete",
+    role: "Team of three, with Colin Henderson. I built the live transcription and claim interface",
+    repoUrl: "https://github.com/abj101/Verity",
+    summary:
+      "Verity transcribes a conversation as it happens and checks the claims people make. An LLM first decides whether a sentence is a checkable fact, an opinion, or neither. For facts, it writes search queries, pulls the matching Wikipedia articles, and answers from them (retrieval-augmented generation), giving a verdict, its reasoning and the sources. We built it in a weekend at CruzHacks 2025.",
+    highlights: [
+      "Live speech-to-text streamed to the browser over WebSockets, split into timestamped sentences",
+      "Click any sentence to fact-check it, or let Verity flag claims on its own",
+      "Retrieval pipeline: claim classification with Gemini, Wikipedia retrieval, embeddings in a local vector store (nomic-embed-text, Chroma), and a grounded verdict",
+      "I also cut the backend's response time and designed the interface and navigation",
+    ],
+    images: [C + "verity-analysis.png", C + "verity-home.png"],
+    captions: ["A claim from the live transcript, checked against Wikipedia with sources", "Verity's home page"],
+  },
+  {
+    slug: "vli",
+    title: "VLI",
+    tagline:
+      "A voice assistant for your desktop that runs entirely on your own machine: speak, and it does the task.",
+    tech: ["Rust", "Tauri", "Whisper", "Local LLMs", "ONNX"],
+    status: "In Development",
+    role: "Personal project (open source)",
+    repoUrl: "https://github.com/abj101/VLI",
+    summary:
+      "VLI listens for a wake phrase, transcribes what you say, works out what you want, and runs the matching action on your computer, with no audio sent to anyone's servers.",
     sections: [
       {
         heading: "What it is",
-        body: "Second Hand plays a video game the way a person would. It sees the screen and presses buttons, and that's all. It isn't trained on the game and can't read the game's memory, so it has to work out as it goes what it can do, where things are and what its actions cause. I'm testing it on Pokémon Red from a new save, and I care more about whether it understands the game than whether it wins.",
-        media: [C + "second-hand-viewer.jpg"],
+        body: "VLI is a voice assistant for your desktop that runs entirely on your own computer. Say a phrase like \"start my day\" and it opens your calendar and mail, snaps the windows into place and tells you what's coming up. You build commands in the editor as a list of steps (open an app, place a window, run a script, speak a reply), and natural requests that don't match a phrase exactly are handled by a small on-device language model.",
+        media: [C + "vli-hero.jpg"],
       },
       {
         heading: "How it works",
-        body: "Each step runs the same loop. AI models look at the screen and suggest what to do. Ordinary code handles remembering, acting and checking, and nothing is saved as a fact until the game confirms it.",
+        body: "Every request goes through the same pipeline, and none of it leaves the machine. The hard part is speed: wake word, transcription, understanding and action all have to finish fast enough to feel like talking, on ordinary hardware.",
         bullets: [
-          "Perceive. A vision model reads the text on screen and lists what can be done right now, like walking to a door or talking to someone",
-          "Remember. A world model stores places, characters and what leads where. Each fact keeps its evidence and a confidence score",
-          "Choose and predict. It picks one action and says what it expects, for example \"the screen changes to a new area\"",
-          "Act and check. Simple routines turn the choice into button presses, then the prediction is compared with what happened",
-          "Learn. Predictions that keep coming true become shortcuts that run without calling the AI",
+          "A wake-word model listens for your phrase. I retrained it around phrases that feel natural to say",
+          "Whisper turns speech into text on the device, on the GPU when there is one",
+          "A known phrase runs instantly. Anything else goes to a small LLM that picks the action and fills in its details",
+          "The action runs, and a short spoken reply confirms it (Piper)",
         ],
-        media: [C + "second-hand-loop.svg"],
+        media: [C + "vli-pipeline.svg"],
       },
       {
-        heading: "What I built",
-        body: "Over more than 450 commits I wrote the design spec, the agent, and the tools to test it and watch it run.",
+        heading: "Measuring the language model",
+        body: "Choosing the model that understands requests was an evaluation problem, so I treated it as one.",
         bullets: [
-          "The agent itself: screen capture, perception, the world model, button-press skills and the prediction check (Python, with the PyBoy emulator)",
-          "Zooming in on a target before acting cut the average aiming error from 1.2% to 0.5% of the screen width",
-          "A live viewer that shows each frame, the decision and the buttons pressed during a run",
-          "Over 900 automated tests that run on Linux and Windows on every change. I got the full run down from 6.5 minutes to 40 seconds",
-          "Scripts that grade each run against the game's real memory, which the agent itself never reads",
+          "Benchmarked small LLMs as the router: a 2B model chose the right action every time at 63 ms median on GPU, where Qwen 2.5 3B managed 85% at 284 ms",
+          "Set ship gates of 95% accuracy and no actions on unrelated speech. On a harder 201-case evaluation the router reached 87%, so the release waits",
+          "Settings let you trade speed for accuracy: pick the speech model, turn GPU acceleration on or off, and tune wake-word sensitivity",
         ],
-        media: [C + "second-hand-tools.svg"],
+        media: [C + "vli-settings.jpg"],
       },
     ],
-    images: [C + "second-hand-loop.svg"],
+    images: [C + "vli-hero.jpg", C + "vli-settings.jpg", C + "vli-pipeline.svg"],
+    thumb: C + "vli-thumb.jpg",
   },
   {
     slug: "the-lone-stick",
@@ -283,27 +364,6 @@ export const PROJECTS: readonly Project[] = [
     repoUrl: "https://github.com/abj101/BoneStone",
     images: [C + "of-bone-and-stone.png"],
     captions: ["The skeleton hero in the dungeon, seen from the angled top-down camera"],
-  },
-];
-
-// Hidden from the site for now; move back into PROJECTS to show again.
-export const SHELVED: readonly Project[] = [
-  {
-    slug: "vli",
-    title: "VLI",
-    tagline: "Local-first voice interface that turns speech into desktop actions.",
-    tech: ["Rust", "Tauri", "React", "TypeScript", "Whisper"],
-    status: "In Development",
-    role: "Personal project (open source)",
-    summary:
-      "A voice-driven desktop companion: speak naturally, transcribe on-device, match intent, and trigger actions on your machine, with nothing sent to someone else's servers. A lightweight Tauri shell hosts responsive overlays that react without getting in the way.",
-    highlights: [
-      "On-device speech recognition with whisper-rs / whisper.cpp and Piper TTS",
-      "Retrained custom wake-word models around phrases that feel natural to say",
-      "Latency-tuned pipeline: mic → wake word → transcription → intent → action",
-      "SQLite persistence for commands, settings and automations",
-    ],
-    repoUrl: "https://github.com/abj101/VLI",
   },
 ];
 

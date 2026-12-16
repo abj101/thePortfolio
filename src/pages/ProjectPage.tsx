@@ -8,7 +8,7 @@ export function Cover({ project }: { project: Project }) {
   return cover ? (
     <img className={styles.cover} src={cover} alt={`${project.title} cover`} />
   ) : (
-    <span className={styles.mediaPlaceholder}>Clip</span>
+    <span className={styles.mediaPlaceholder}>{project.title}</span>
   );
 }
 

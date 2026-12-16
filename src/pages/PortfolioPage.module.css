@@ -8,6 +8,20 @@
   margin-bottom: var(--space-xl);
 }
 
+.topbar {
+  display: grid;
+  gap: var(--space-md);
+}
+
+/* Name and bio on the left, contact links large in the top-right corner */
+@media (min-width: 48rem) {
+  .topbar {
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: var(--space-lg);
+  }
+}
+
 .name {
   margin: 0;
   font-size: var(--text-headline);
@@ -27,26 +41,40 @@
   color: color-mix(in srgb, var(--color-ink) 80%, transparent);
 }
 
+.bio {
+  margin: var(--space-sm) 0 0;
+  max-width: 60ch;
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--color-ink) 80%, transparent);
+}
+
 .contact {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
+  flex-wrap: nowrap;
+  gap: var(--space-md);
   align-items: center;
-  margin-top: var(--space-md);
-  font-size: var(--text-label);
-  font-weight: 500;
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+
+.contact svg {
+  display: block;
+  width: 1.6em;
+  height: 1.6em;
 }
 
 .contact a {
-  color: color-mix(in srgb, var(--color-ink) 70%, transparent);
+  color: var(--color-ink);
   text-decoration: underline;
-  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
   transition: color var(--duration-fast) var(--ease-out-quart);
 }
 
 .contact a:hover,
 .contact a:focus-visible {
-  color: var(--color-ink);
+  color: color-mix(in srgb, var(--color-ink) 55%, var(--color-mist));
 }
 
 .contact a:focus-visible {
@@ -102,6 +130,24 @@
   place-items: center;
   aspect-ratio: 16 / 9;
   background: var(--color-mist);
+  overflow: hidden;
+}
+
+/* Beside the text, the image fills the banner's full height and is cropped to fit */
+@media (min-width: 48rem) {
+  .featured {
+    align-items: stretch;
+  }
+
+  .featuredMedia {
+    aspect-ratio: auto;
+    min-height: 100%;
+  }
+
+  .featuredMedia .cover {
+    height: 100%;
+    aspect-ratio: auto;
+  }
 }
 
 .featuredBody {
@@ -119,6 +165,31 @@
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: 0.02em;
+}
+
+.featuredTagline {
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.featuredSummary {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--color-ink) 80%, transparent);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+/* Tools are supporting detail: small, muted, one line, below the description */
+.techLine {
+  margin: 0;
+  font-size: var(--text-label);
+  color: color-mix(in srgb, var(--color-ink) 55%, transparent);
 }
 
 .featuredActions {
@@ -190,39 +261,10 @@
   border-color: var(--color-ink);
 }
 
-/* Compact cards: image on the left, so two rows fit on one screen */
-@media (min-width: 48rem) {
-  .card {
-    flex-direction: row;
-  }
-
-  /* Card images are 4:3; the body is about as tall, so little gets cropped */
-  .card .media {
-    flex: 0 0 45%;
-    aspect-ratio: 4 / 3;
-  }
-
-  .card .cover {
-    height: 100%;
-    aspect-ratio: auto;
-  }
-
-  /* Diagrams are never cropped */
-  .card .cover[src$=".svg"] {
-    object-fit: contain;
-    background: var(--color-paper);
-  }
-
-  .card .tagline {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    overflow: hidden;
-  }
-
-  .card .cardBody {
-    padding: var(--space-sm) var(--space-md);
-  }
+/* Diagrams are never cropped */
+.card .cover[src$=".svg"] {
+  object-fit: contain;
+  background: var(--color-paper);
 }
 
 .media {
@@ -279,6 +321,28 @@
 .tagline {
   margin: 0;
   font-size: var(--text-body);
+  line-height: 1.45;
+}
+
+/* Every card reserves three lines for its description, so all cards are the same height */
+.card .tagline {
+  min-height: calc(3 * 1.45em);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+/* Same row height whether or not the card has a Play link */
+.card .cardActions {
+  line-height: 1.75rem;
+  align-items: center;
+}
+
+.card .techLine {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   max-width: 55ch;
 }
 
@@ -454,4 +518,89 @@
   display: block;
   max-width: 92vw;
   max-height: 92vh;
+}
+
+/* Desktop: denser layout so the first 3–4 projects show without scrolling */
+@media (min-width: 64rem) {
+  .page {
+    padding-top: var(--space-md);
+  }
+
+  .hero {
+    margin-bottom: var(--space-md);
+  }
+
+  .bio {
+    max-width: 80ch;
+  }
+
+  .featured {
+    min-height: 0;
+    grid-template-columns: 40% 1fr;
+  }
+
+  .featuredBody {
+    gap: var(--space-xs);
+    padding: var(--space-sm) var(--space-md);
+  }
+
+  .featuredTitle {
+    font-size: var(--text-title);
+  }
+
+  .featuredSummary {
+    -webkit-line-clamp: 2;
+  }
+
+  .featuredActions {
+    padding-top: var(--space-xs);
+  }
+
+  /* Image left, text right; three lines kept for every description so the cards match */
+  .card {
+    flex-direction: row;
+  }
+
+  .card .media {
+    flex: 0 0 35%;
+    aspect-ratio: auto;
+    overflow: hidden;
+  }
+
+  .card .cover {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .card .cardBody {
+    min-width: 0;
+    padding: var(--space-sm) var(--space-md);
+  }
+
+  .card .cardActions {
+    padding-top: var(--space-xs);
+  }
+
+  .card .cardHeader {
+    flex-wrap: nowrap;
+  }
+
+  .card .cardTitle {
+    min-width: 0;
+    font-size: 1.125rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card .badge {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+  }
+
+  .card .tagline {
+    min-height: calc(4 * 1.45em);
+    -webkit-line-clamp: 4;
+  }
 }
