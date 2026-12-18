@@ -14,7 +14,7 @@ export type Project = {
   title: string;
   tagline: string;
   tech: readonly string[];
-  status?: "In Development" | "Playable" | "Complete" | "Coming Soon";
+  status?: "In Development" | "Beta" | "Playable" | "Complete" | "Coming Soon";
   role: string;
   summary?: string;
   highlights?: readonly string[];
@@ -101,7 +101,7 @@ export const PROJECTS: readonly Project[] = [
     tagline:
       "Live pro League of Legends on iPhone, with computer vision reading what the official data leaves out.",
     tech: ["Rust", "Swift / SwiftUI", "Python", "OpenCV", "Docker"],
-    status: "In Development",
+    status: "Beta",
     role: "Personal project",
     siteUrl: "https://www.wardlol.com",
     sections: [
@@ -156,7 +156,7 @@ export const PROJECTS: readonly Project[] = [
     tagline:
       "A Mac notes app that turns the trackpad into a pen, with a model I trained to read handwritten math.",
     tech: ["Swift", "PyTorch", "Core ML", "AppKit"],
-    status: "In Development",
+    status: "Complete",
     role: "Personal project (open source)",
     repoUrl: "https://github.com/abj101/Scratchpad",
     summary:
@@ -167,6 +167,10 @@ export const PROJECTS: readonly Project[] = [
       "Trackpad touches are smoothed into ink in real time (One Euro filter), so writing with a finger feels steady",
       "A Swift package for the editor with headless unit and integration tests in CI",
     ],
+    images: [C + "scratchpad-hero.jpg"],
+    thumb: C + "scratchpad-thumb.jpg",
+    captions: ["Typed and handwritten text in the same note"],
+    trailer: { src: C + "scratchpad-demo.mp4", poster: C + "scratchpad-demo.jpg" },
   },
   {
     slug: "verity",
@@ -194,7 +198,7 @@ export const PROJECTS: readonly Project[] = [
     tagline:
       "A voice assistant for your desktop that runs entirely on your own machine: speak, and it does the task.",
     tech: ["Rust", "Tauri", "Whisper", "Local LLMs", "ONNX"],
-    status: "In Development",
+    status: "Complete",
     role: "Personal project (open source)",
     repoUrl: "https://github.com/abj101/VLI",
     summary:
